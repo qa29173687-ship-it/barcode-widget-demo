@@ -108,8 +108,7 @@
     $("wName").textContent = it.name;
     $("wCat").textContent = it.cat;
     renderInto($("wSvg"), it);
-    $("wText").textContent = it.fmt === "ean13" ? "" : it.value;
-    $("wText").hidden = it.fmt === "ean13";
+    $("wText").textContent = it.value;
     $("wPage").textContent = (i + 1) + " / " + n;
     var chips = $("wChips");
     chips.innerHTML = state.items.map(function (x) {
@@ -165,8 +164,7 @@
     $("scanName").textContent = it.name;
     $("scanCat").textContent = it.cat;
     renderInto($("scanSvg"), it);
-    $("scanText").textContent = it.fmt === "ean13" ? "" : it.value;
-    $("scanText").hidden = it.fmt === "ean13";
+    $("scanText").textContent = it.value;
     $("scanPage").textContent = (i + 1) + " / " + state.items.length;
   }
   function openScan() { renderScan(); $("scan").hidden = false; }
@@ -313,7 +311,7 @@
     var r = Barcodes.svg(fmt, val);
     if (r.ok) {
       $("previewSvg").innerHTML = r.svg;
-      $("previewText").textContent = fmt === "ean13" ? "" : r.normalized;
+      $("previewText").textContent = r.normalized;
       pv.classList.remove("is-invalid");
       hint.className = "hint ok"; hint.textContent = "可以產生 " + FMT_LABEL[fmt] + (r.note ? "，" + r.note : "");
       return r;

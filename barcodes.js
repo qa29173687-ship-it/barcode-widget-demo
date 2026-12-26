@@ -172,7 +172,7 @@
       return { ok: true, svg: out, normalized: res.normalized, modules: res.modules.length };
     }
     var H = 100;
-    var showDigits = res.ean && opts.digits !== false;
+    var showDigits = false; // 數字改由 HTML 顯示，避免條碼拉寬時數字變形
     var barH = showDigits ? 84 : H;
     var rects = res.bars.map(function (b) {
       var guard = false;
