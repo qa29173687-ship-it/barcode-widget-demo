@@ -350,7 +350,7 @@ svg { display: block; flex: none; }
 @media (max-width: 520px) {
   .lbl-d { display: none; }
   .lbl-m { display: inline; }
-  .sheet { top: calc(var(--status-h) + 52px); bottom: var(--nav-h); max-height: none; }
+  .sheet { top: calc(var(--status-h) + 104px); bottom: var(--nav-h); max-height: none; }
   .preview { min-height: 96px; }
   .preview-svg { height: 60px; }
   .preview-svg svg.linear { height: 60px; }
@@ -422,3 +422,101 @@ svg { display: block; flex: none; }
 .pick[data-size="L"] .pk-svg svg.qr { height: 116px; width: 116px; }
 .pick[data-size="L"] .pk-svg { height: 116px; }
 .pick[data-size="L"] .pk-svg svg.linear { height: 108px; }
+
+/* ---------- v4：快速跳轉支付 ---------- */
+.pk-pay { border-top: 1px solid #ecebe8; padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.pk-pay-label { display: flex; align-items: center; gap: 4px; padding: 0 4px; font-size: 12px; color: var(--text-2); font-weight: 500; }
+.pk-pay-arrow { font-size: 13px; color: var(--text-2); }
+.pk-pay-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.pay-chip {
+  position: relative; min-width: 0; height: 46px; padding: 0 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 1px solid #d6d3ce; border-radius: 12px; background: #fff; color: var(--text);
+}
+.pay-chip:active { background: #f3f2f0; }
+.pay-chip .mono-pay { width: 18px; height: 18px; border-radius: 5px; font-size: 8px; }
+.pay-chip .mono-pay.len3 { font-size: 6.5px; }
+.pay-chip .mono-pay.len4 { font-size: 6px; }
+.pay-chip-name { font-size: 12px; font-weight: 600; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
+.pay-chip-arrow { position: absolute; top: 3px; right: 5px; font-size: 10px; color: var(--text-3); line-height: 1; }
+.pay-chip.pay-more { background: var(--surface-2); color: var(--text-2); }
+.pay-chip.pay-more .pay-chip-name { font-weight: 500; }
+.pick[data-size="S"] .pay-chip { height: 42px; }
+.pick[data-size="S"] .pk-pay { padding-top: 6px; }
+
+/* 管理分頁 */
+.m-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 10px 16px 0; padding: 3px; background: #e9e7e4; border-radius: 10px; flex: none; }
+.m-tabs button { height: 36px; border: 0; border-radius: 7px; background: transparent; font-size: 14px; color: var(--text-2); }
+.m-tabs button[aria-selected="true"] { background: #fff; color: var(--text); font-weight: 500; box-shadow: 0 0 0 1px var(--line); }
+.m-codes, .m-pays { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pay-list { padding-top: 2px; }
+.pay-item .item-top { align-items: center; }
+.pin-btn[aria-pressed="true"] { color: #1e3a5f; border-color: #b9c6d6; background: #eef2f7; }
+.pay-meta-link { font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--text-2); overflow-wrap: anywhere; }
+
+.preset-box { display: flex; flex-direction: column; gap: 8px; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.preset { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 6px; border: 1px solid var(--line-strong); border-radius: 9px; background: #fff; font-size: 13px; }
+.preset .mono-pay { width: 22px; height: 22px; border-radius: 6px; font-size: 9px; }
+.preset[disabled] { opacity: 0.4; }
+.mono-pay.len3 { font-size: 7px; }
+
+/* 更多支付 */
+.more-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.more-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 13px; font-weight: 600; min-width: 0; }
+.more-item span.nm { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.more-item .act { font-size: 11px; font-weight: 400; color: var(--text-3); }
+
+/* 掃描畫面支付列 */
+.scan-pay { margin-bottom: 12px; }
+.scan-pay-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.scan-pay .pay-chip { height: 50px; }
+.scan-pay .pay-chip .mono-pay { width: 20px; height: 20px; }
+
+/* 模擬跳轉 */
+.jump { position: absolute; inset: 0; z-index: 38; background: rgba(20,20,20,0.42); display: flex; align-items: center; justify-content: center; padding: calc(var(--status-h) + 12px) 16px calc(var(--nav-h) + 12px); }
+.jump-card { width: 100%; background: #fff; border-radius: 20px; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.18); max-height: 100%; overflow-y: auto; }
+.jump-top { display: flex; align-items: center; gap: 12px; }
+.jump-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jump-kicker { font-size: 12px; color: var(--text-3); }
+.jump-name { font-size: 20px; font-weight: 700; }
+.jump-toggle { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+.jump-toggle button { height: 36px; border: 0; border-radius: 7px; background: transparent; font-size: 14px; color: var(--text-2); }
+.jump-toggle button[aria-checked="true"] { background: #fff; color: var(--text); font-weight: 500; box-shadow: 0 0 0 1px var(--line-strong); }
+.jump-action { font-size: 15px; font-weight: 600; }
+.jump-steps { margin: 0; padding: 10px 12px; background: var(--surface-2); border-radius: 10px; }
+.jump-steps dt { font-size: 12px; color: var(--text-3); margin-bottom: 4px; }
+.jump-steps dd { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+.jump-steps code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.jump-sim { border: 1px dashed var(--line-strong); border-radius: 12px; padding: 10px; }
+.jump-sim-screen { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2); }
+.jump-note { margin: 0; font-size: 12px; line-height: 1.5; color: #6b5316; background: #fbf4e4; border: 1px solid #e3d3ad; border-radius: 8px; padding: 8px 10px; }
+
+/* ---------- v4：加入支付列後縮小間距，確保不壓到底部 dock 與導覽列 ---------- */
+.home .apps { padding: 10px 4px 8px; }
+.home .apps .ico, .home .dock .ico { width: 46px; height: 46px; border-radius: 13px; }
+.home .dock { padding: 8px; margin-bottom: 2px; }
+.pick { gap: 8px; }
+.pick[data-size="L"] .pk-tiles { grid-auto-rows: 80px; }
+.pick[data-size="L"] .pk-tiles .mono-tile { width: 40px; height: 40px; border-radius: 11px; font-size: 15px; }
+.pick[data-size="L"] .pk-tiles .mono-tile.len3 { font-size: 12px; }
+.pick[data-size="L"] .pk-tiles .mono-tile.len4 { font-size: 10px; }
+.pick[data-size="L"] .pk-svg, .pick[data-size="L"] .pk-svg svg.linear { height: 92px; }
+.pick[data-size="L"] .pk-svg svg.qr { height: 96px; width: 96px; }
+.pick[data-size="S"] .pk-tiles { grid-auto-rows: 74px; }
+.pick .pk-code { padding-top: 8px; }
+.pay-chip { height: 42px; }
+.scan-pay .pay-chip { height: 46px; }
+@media (min-width: 521px) {
+  .clock { padding: 2px 0 8px; }
+  .clock-time { font-size: 34px; }
+  .clock-date { margin-top: 4px; font-size: 13px; }
+}
+@media (min-width: 521px) and (max-height: 960px) {
+  .pick[data-size="L"] .pk-svg, .pick[data-size="L"] .pk-svg svg.linear { height: 80px; }
+  .pick[data-size="L"] .pk-svg svg.qr { height: 84px; width: 84px; }
+  .pick[data-size="L"] .pk-tiles { grid-auto-rows: 72px; }
+  .pick[data-size="L"] .pk-tiles .mono-tile { width: 36px; height: 36px; font-size: 13px; }
+  .pick .pk-hint { display: none; }
+  .home .apps { padding: 8px 4px 6px; }
+}

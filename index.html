@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <title>條碼小工具 DEMO</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fff'/%3E%3Cg fill='%23111'%3E%3Crect x='5' y='7' width='3' height='18'/%3E%3Crect x='10' y='7' width='1.5' height='18'/%3E%3Crect x='13.5' y='7' width='4' height='18'/%3E%3Crect x='19.5' y='7' width='2' height='18'/%3E%3Crect x='23.5' y='7' width='3.5' height='18'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <div class="page">
@@ -20,7 +20,7 @@
       <span class="tb-label">畫面</span>
       <div class="seg" role="tablist" aria-label="切換畫面">
         <button type="button" role="tab" data-view="home" id="tab-home">手機桌面</button>
-        <button type="button" role="tab" data-view="manage" id="tab-manage">條碼管理 App</button>
+        <button type="button" role="tab" data-view="manage" id="tab-manage">管理 APP</button>
       </div>
     </div>
     <div class="tb-group" id="styleGroup">
@@ -77,6 +77,10 @@
               <button type="button" class="pg-btn" id="pgNext" aria-label="下一頁 APP">›</button>
             </div>
           </div>
+          <div class="pk-pay" id="pkPay">
+            <div class="pk-pay-label"><span>快速跳轉支付</span><span class="pk-pay-arrow" aria-hidden="true">↗</span></div>
+            <div class="pk-pay-row" id="pkPayRow"></div>
+          </div>
         </div>
 
         <div class="apps" aria-hidden="true">
@@ -105,6 +109,11 @@
           </div>
           <button type="button" class="text-btn" id="mReset">重設範例資料</button>
         </div>
+        <div class="m-tabs" role="tablist" aria-label="管理分類">
+          <button type="button" role="tab" id="mtab-codes" aria-selected="true">會員／載具條碼</button>
+          <button type="button" role="tab" id="mtab-pays" aria-selected="false">支付與外部 APP</button>
+        </div>
+        <div class="m-codes" id="mCodes">
         <div class="m-search">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
           <input type="search" id="mSearch" placeholder="搜尋名稱或條碼內容" aria-label="搜尋條碼" autocomplete="off">
@@ -118,6 +127,19 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
             新增條碼
           </button>
+        </div>
+        </div>
+
+        <!-- 支付與外部 APP -->
+        <div class="m-pays" id="mPays" hidden>
+          <p class="m-note">釘選的支付 APP 會出現在桌面小工具的「快速跳轉支付」和全螢幕掃碼畫面的「掃完直接去支付」。順序就是顯示順序。</p>
+          <ul class="m-list pay-list" id="payList"></ul>
+          <div class="m-foot">
+            <button type="button" class="btn btn-primary btn-block" id="payAdd">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              加入其他 APP
+            </button>
+          </div>
         </div>
       </section>
 
@@ -141,6 +163,10 @@
         <div class="scan-quick" id="scanQuick">
           <div class="scan-quick-label">快速切換</div>
           <div class="scan-quick-row" id="scanQuickRow"></div>
+        </div>
+        <div class="scan-pay" id="scanPay">
+          <div class="scan-quick-label">掃完直接去支付 <span aria-hidden="true">↗</span></div>
+          <div class="scan-pay-row" id="scanPayRow"></div>
         </div>
         <button type="button" class="btn btn-dark btn-block scan-close" id="scanClose">關閉並恢復亮度</button>
       </div>
@@ -223,6 +249,111 @@
         </form>
       </div>
 
+      <!-- 加入／編輯支付或外部 APP -->
+      <div class="sheet-wrap" id="paySheetWrap" hidden>
+        <div class="sheet-backdrop" id="paySheetBackdrop"></div>
+        <form class="sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="paySheetTitle" novalidate>
+          <div class="sheet-head">
+            <h2 id="paySheetTitle">加入其他 APP</h2>
+            <button type="button" class="icon-btn" id="paySheetClose" aria-label="關閉">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <div class="sheet-body">
+            <div class="preset-box" id="presetBox">
+              <span class="field-label">快速加入常見 APP</span>
+              <div class="preset-row" id="presetRow"></div>
+            </div>
+            <button type="button" class="btn btn-outline btn-block" id="customPick">自訂其他 APP（模擬從手機已安裝清單挑選）</button>
+            <p class="hint" id="customNote" hidden>Android 正式版可以直接從 OPPO 手機已安裝的 APP 清單挑選，不用輸入套件名稱。網頁 DEMO 先用手動輸入模擬。</p>
+            <label class="field">
+              <span class="field-label">APP 名稱</span>
+              <input type="text" id="pName" maxlength="24" placeholder="例如：Pi 錢包" autocomplete="off">
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span class="field-label">短名稱（顯示在按鈕上）</span>
+                <input type="text" id="pShort" maxlength="8" placeholder="例如：Pi" autocomplete="off">
+              </label>
+              <label class="field field-narrow">
+                <span class="field-label">徽章字</span>
+                <input type="text" id="pMono" maxlength="4" placeholder="自動" autocomplete="off">
+              </label>
+            </div>
+            <div class="field">
+              <span class="field-label">代表色</span>
+              <div class="swatches" id="pColors" role="radiogroup" aria-label="代表色"></div>
+            </div>
+            <label class="field">
+              <span class="field-label">預設動作</span>
+              <select id="pAction">
+                <option value="pay">顯示付款碼</option>
+                <option value="scan">開啟掃碼</option>
+                <option value="open">直接開啟 APP</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-label">付款碼 Deep Link（可不填）</span>
+              <input type="text" id="pPayLink" placeholder="例如：jkos://showQRCode" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="field">
+              <span class="field-label">掃碼 Deep Link（可不填）</span>
+              <input type="text" id="pScanLink" placeholder="例如：jkos://scanQRCode" autocomplete="off" spellcheck="false">
+            </label>
+            <p class="hint">沒有填 Deep Link 時，會直接開啟該 APP。Android 正式版若該 APP 版本不支援 Deep Link，也會自動退回直接開啟 APP。</p>
+            <p class="hint bad" id="pHint" hidden></p>
+          </div>
+          <div class="sheet-foot">
+            <button type="button" class="btn btn-outline" id="paySheetCancel">取消</button>
+            <button type="submit" class="btn btn-primary" id="paySheetSave">儲存</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 更多支付 APP -->
+      <div class="sheet-wrap" id="moreWrap" hidden>
+        <div class="sheet-backdrop" id="moreBackdrop"></div>
+        <div class="sheet more-sheet" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+          <div class="sheet-head">
+            <h2 id="moreTitle">跳轉支付 APP</h2>
+            <button type="button" class="icon-btn" id="moreClose" aria-label="關閉">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <div class="sheet-body">
+            <div class="more-grid" id="moreGrid"></div>
+            <button type="button" class="btn btn-outline btn-block" id="moreManage">管理支付與外部 APP</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 模擬跳轉 -->
+      <div class="jump" id="jump" hidden role="dialog" aria-modal="true" aria-labelledby="jumpName">
+        <div class="jump-card">
+          <div class="jump-top">
+            <span class="mono mono-lg" id="jumpMono"></span>
+            <div class="jump-titles">
+              <span class="jump-kicker">模擬跳轉到</span>
+              <span class="jump-name" id="jumpName"></span>
+            </div>
+          </div>
+          <div class="jump-toggle" id="jumpToggle" role="radiogroup" aria-label="動作"></div>
+          <div class="jump-action" id="jumpAction"></div>
+          <dl class="jump-steps">
+            <dt>Android 啟動方式</dt>
+            <dd id="jumpStrategy"></dd>
+          </dl>
+          <div class="jump-sim" id="jumpSim">
+            <div class="jump-sim-screen">
+              <span class="mono mono-md" id="jumpSimMono"></span>
+              <span id="jumpSimText"></span>
+            </div>
+          </div>
+          <p class="jump-note">網頁 DEMO 模擬跳轉；安裝 Android 正式版後會直接切換到手機上的該支付 APP</p>
+          <button type="button" class="btn btn-dark btn-block" id="jumpBack">回到條碼畫面</button>
+        </div>
+      </div>
+
       <!-- 確認刪除／重設 -->
       <div class="sheet-wrap confirm-wrap" id="confirmWrap" hidden>
         <div class="sheet-backdrop" id="confirmBackdrop"></div>
@@ -247,18 +378,18 @@
     <aside class="side" aria-label="操作說明">
       <h2>這個 DEMO 可以試的操作</h2>
       <ol>
-        <li>在小工具下方點任何一個 APP 磚，上方的條碼會立刻換成那個 APP 的條碼，不會跳出其他畫面</li>
-        <li>目前選到的磚會有外框和勾勾，一眼看出上方是哪個 APP</li>
-        <li>點上方的條碼，進入全螢幕高對比掃描模式；下方「快速切換」也能換條碼</li>
+        <li>在小工具下方點任何一個 APP 磚，上方的條碼會立刻換成那個 APP 的條碼</li>
+        <li>磚下方的「快速跳轉支付 ↗」按鈕會模擬跳到該支付 APP，和換條碼的磚分開</li>
+        <li>點上方的條碼進入全螢幕掃碼畫面，下方「掃完直接去支付」可以掃完直接跳去付款</li>
+        <li>到「管理 APP」的「支付與外部 APP」可以釘選、排序、編輯支付 APP，或按「＋ 加入其他 APP」</li>
         <li>上方可切換 4×3（下面 8 格）和 4×2（下面 4 格，可左右翻頁）兩種大小</li>
-        <li>到「條碼管理 App」新增條碼時可選代表色、短名稱，並調整磚的順序</li>
       </ol>
       <p class="side-note">所有條碼都是虛構的範例資料。修改會存在這個瀏覽器裡，重新整理後仍會保留。</p>
     </aside>
   </main>
 </div>
 <script src="vendor/qrcode-generator.js"></script>
-<script src="barcodes.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="barcodes.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

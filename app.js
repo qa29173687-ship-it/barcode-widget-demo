@@ -1,7 +1,7 @@
 /* 條碼小工具 DEMO：APP 快捷磚邏輯 */
 (function () {
   "use strict";
-  var KEY = "barcode-widget-demo-v3";
+  var KEY = "barcode-widget-demo-v4";
   var CATS = ["載具", "超商", "量販", "其他"];
   var FMT_LABEL = { code39: "Code 39", code128: "Code 128", ean13: "EAN-13", qr: "QR Code" };
   
@@ -203,7 +203,7 @@
     el.addEventListener("pointercancel", function () { active = false; });
   })();
 
-  function renderWidget() { renderTop(); renderTiles(); }
+  function renderWidget() { renderTop(); renderTiles(); if (state.pays) renderPayStrips(); }
 
   // ---------- 掃描模式 ----------
   function renderScan() {
@@ -335,7 +335,7 @@
   $("mReset").addEventListener("click", function () {
     ask("要把所有條碼重設成原本的範例資料嗎？", "重設", function () {
       state = defaults(); save(); filter = "全部"; query = ""; $("mSearch").value = ""; page = 0;
-      renderFilters(); renderList(); setSize(state.size); toast("已重設為範例資料");
+      ensurePays(); renderFilters(); renderList(); setSize(state.size); renderPayList(); renderPayStrips(); toast("已重設為範例資料");
     });
   });
 
@@ -465,9 +465,262 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 1800);
   }
 
+
+  // ---------- 支付與外部 APP ----------
+  var PAY_DEFAULTS = [
+    { id: "p-line", name: "LINE Pay", short: "LINE Pay", mono: "LP", color: "green", action: "pay", payLink: "line://pay/generateQR", scanLink: "line://pay/scanQR", pinned: true, builtin: true },
+    { id: "p-jko", name: "街口支付", short: "街口", mono: "街口", color: "red", action: "pay", payLink: "jkos://showQRCode", scanLink: "jkos://scanQRCode", pinned: true, builtin: true },
+    { id: "p-px", name: "全支付", short: "全支付", mono: "全支", color: "blue", action: "pay", payLink: "com.pxpay.plus://zjdja", scanLink: "com.pxpay.plus://nlauluf", pinned: true, builtin: true },
+    { id: "p-gpay", name: "Google 錢包", short: "G 錢包", mono: "G", color: "slate", action: "open", payLink: "", scanLink: "", pinned: true, builtin: true, note: "直接開啟 App，使用 NFC 付款" },
+    { id: "p-easy", name: "悠遊付", short: "悠遊付", mono: "悠遊", color: "teal", action: "pay", payLink: "tw.com.easycard.easycardwallet://paymentCode", scanLink: "", pinned: false, builtin: true },
+    { id: "p-twmp", name: "台灣 Pay", short: "台灣Pay", mono: "台", color: "orange", action: "pay", payLink: "twmpshortcut://?type=payment", scanLink: "twmpshortcut://?type=scan", pinned: false, builtin: true },
+    { id: "p-open", name: "OPEN 錢包／icash Pay", short: "OPEN", mono: "OP", color: "navy", action: "pay", payLink: "openpointapp://pay/generateQR?from=SC", scanLink: "", pinned: false, builtin: true, note: "icash Pay 可用 icashpay:// 開啟" },
+    { id: "p-fami", name: "全家 FamiPay", short: "FamiPay", mono: "FP", color: "green", action: "pay", payLink: "familymart://action.go/pay/barcode", scanLink: "", pinned: false, builtin: true }
+  ];
+  var PRESETS = [
+    { name: "Pi 錢包", short: "Pi", mono: "Pi", color: "amber", action: "pay" },
+    { name: "iPASS MONEY", short: "iPASS", mono: "iP", color: "orange", action: "pay" },
+    { name: "全盈+PAY", short: "全盈+", mono: "全盈", color: "teal", action: "pay" },
+    { name: "玉山 Wallet", short: "玉山", mono: "玉山", color: "green", action: "open" },
+    { name: "台新 Pay", short: "台新", mono: "台新", color: "red", action: "pay" },
+    { name: "星巴克", short: "星巴克", mono: "星", color: "green", action: "open" },
+    { name: "momo 購物", short: "momo", mono: "mo", color: "pink", action: "open" }
+  ];
+  var ACTION_LABEL = { pay: "出示付款碼", scan: "開啟掃碼", open: "直接開啟 APP" };
+  var manageTab = "codes";
+  var editingPayId = null;
+  var payColor = "slate";
+  var jumpId = null, jumpAction = "pay";
+
+  function payDefaults() { return clone(PAY_DEFAULTS); }
+  function normalizePay(p) {
+    if (!p.short) p.short = String(p.name || "APP").slice(0, 8);
+    if (!p.mono) p.mono = p.short.slice(0, 2);
+    if (!p.color) p.color = "slate";
+    if (!p.action) p.action = "open";
+    p.payLink = p.payLink || ""; p.scanLink = p.scanLink || "";
+    p.pinned = !!p.pinned;
+    return p;
+  }
+  function ensurePays() {
+    if (!Array.isArray(state.pays) || !state.pays.length) state.pays = payDefaults();
+    state.pays = state.pays.filter(function (p) { return p && p.id && p.name; }).map(normalizePay);
+    if (!state.pays.length) state.pays = payDefaults();
+  }
+  function findPay(id) { return findIn(state.pays, id); }
+  function payIdx(id) { for (var i = 0; i < state.pays.length; i++) if (state.pays[i].id === id) return i; return -1; }
+  function pinnedPays() { return state.pays.filter(function (p) { return p.pinned; }); }
+  function payMono(p, size) { return monoHtml({ mono: p.mono, short: p.short, color: p.color }, size); }
+
+  function payChip(p, more) {
+    if (more) return '<button type="button" class="pay-chip pay-more" data-more="1" aria-label="更多支付 APP"><span class="pay-chip-name">更多 ↗</span></button>';
+    return '<button type="button" class="pay-chip" data-pay="' + esc(p.id) + '" aria-label="跳轉到 ' + esc(p.name) + '">' +
+      '<span class="pay-chip-arrow" aria-hidden="true">↗</span>' + payMono(p, "pay") +
+      '<span class="pay-chip-name">' + esc(p.short) + "</span></button>";
+  }
+  function renderPayStrips() {
+    var pins = pinnedPays();
+    var shown = pins.length > 4 ? pins.slice(0, 3) : pins.slice(0, 4);
+    var html = shown.map(function (p) { return payChip(p); }).join("");
+    if (pins.length > 4 || state.pays.length > pins.length) html += payChip(null, true);
+    if (!html) html = '<button type="button" class="pay-chip pay-more" data-more="1"><span class="pay-chip-name">選擇支付 APP ↗</span></button>';
+    $("pkPayRow").innerHTML = html;
+    $("scanPayRow").innerHTML = html;
+  }
+
+  function openMore() {
+    $("moreGrid").innerHTML = state.pays.map(function (p) {
+      return '<button type="button" class="more-item" data-pay="' + esc(p.id) + '">' + payMono(p, "md") + '<span class="nm">' + esc(p.short) + '</span><span class="act">' + ACTION_LABEL[p.action] + " ↗</span></button>";
+    }).join("");
+    $("moreWrap").hidden = false;
+  }
+  function closeMore() { $("moreWrap").hidden = true; }
+  $("moreClose").addEventListener("click", closeMore);
+  $("moreBackdrop").addEventListener("click", closeMore);
+  $("moreManage").addEventListener("click", function () { closeMore(); closeScan(); setManageTab("pays"); setView("manage"); });
+  $("moreGrid").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pay]"); if (!b) return;
+    closeMore(); openJump(b.getAttribute("data-pay"));
+  });
+
+  document.addEventListener("click", function (e) {
+    var m = e.target.closest("[data-more]");
+    if (m) { openMore(); return; }
+    var b = e.target.closest("[data-pay]");
+    if (b && !b.closest("#moreGrid") && !b.closest("#payList")) openJump(b.getAttribute("data-pay"));
+  });
+
+  function supportedActions(p) {
+    var a = [];
+    if (p.payLink) a.push("pay");
+    if (p.scanLink) a.push("scan");
+    if (!a.length || p.action === "open") a.push("open");
+    return a;
+  }
+  function renderJump() {
+    var p = findPay(jumpId); if (!p) return;
+    $("jumpMono").outerHTML = payMono(p, "lg").replace('class="mono', 'id="jumpMono" class="mono');
+    $("jumpSimMono").outerHTML = payMono(p, "md").replace('class="mono', 'id="jumpSimMono" class="mono');
+    $("jumpName").textContent = p.name;
+    var acts = supportedActions(p);
+    var tg = $("jumpToggle");
+    if (acts.length > 1) {
+      tg.hidden = false;
+      tg.innerHTML = acts.map(function (a) { return '<button type="button" role="radio" data-jact="' + a + '" aria-checked="' + (a === jumpAction) + '">' + (a === "pay" ? "付款碼" : a === "scan" ? "掃碼" : "開啟 APP") + "</button>"; }).join("");
+    } else { tg.hidden = true; tg.innerHTML = ""; }
+    $("jumpAction").textContent = "動作：" + ACTION_LABEL[jumpAction];
+    var link = jumpAction === "pay" ? p.payLink : jumpAction === "scan" ? p.scanLink : "";
+    var strat;
+    if (link) strat = '優先嘗試 Deep Link <code>' + esc(link) + "</code> → 若該 APP 版本不支援則自動退回直接開啟 APP";
+    else strat = "直接開啟 APP" + (p.note ? "（" + esc(p.note) + "）" : "") + "，不使用 Deep Link";
+    if (p.id === "p-open" && jumpAction === "pay") strat += "<br>icash Pay 可改用 <code>icashpay://</code> 開啟";
+    $("jumpStrategy").innerHTML = strat;
+    $("jumpSimText").textContent = "模擬畫面：" + p.name + "・" + ACTION_LABEL[jumpAction];
+  }
+  function openJump(id) {
+    var p = findPay(id); if (!p) return;
+    jumpId = id;
+    var acts = supportedActions(p);
+    jumpAction = acts.indexOf(p.action) >= 0 ? p.action : acts[0];
+    renderJump();
+    $("jump").hidden = false;
+  }
+  function closeJump() { $("jump").hidden = true; }
+  $("jumpBack").addEventListener("click", closeJump);
+  $("jumpToggle").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-jact]"); if (!b) return;
+    jumpAction = b.getAttribute("data-jact"); renderJump();
+  });
+
+  function setManageTab(t) {
+    manageTab = t === "pays" ? "pays" : "codes";
+    $("mCodes").hidden = manageTab !== "codes";
+    $("mPays").hidden = manageTab !== "pays";
+    $("mtab-codes").setAttribute("aria-selected", manageTab === "codes");
+    $("mtab-pays").setAttribute("aria-selected", manageTab === "pays");
+    if (manageTab === "pays") renderPayList();
+  }
+  $("mtab-codes").addEventListener("click", function () { setManageTab("codes"); });
+  $("mtab-pays").addEventListener("click", function () { setManageTab("pays"); });
+
+  function renderPayList() {
+    var n = state.pays.length;
+    $("payList").innerHTML = state.pays.map(function (p, i) {
+      var link = p.action === "scan" ? p.scanLink : p.payLink;
+      return '<li class="item pay-item" data-pid="' + esc(p.id) + '">' +
+        '<div class="item-top"><span class="item-pos">' + (i + 1) + "</span>" + payMono(p, "list") +
+        '<div class="item-info"><div class="item-name"><span class="nm">' + esc(p.name) + "</span>" + (p.pinned ? '<span class="default-mark">已釘選</span>' : "") + "</div>" +
+        '<div class="item-meta"><span>' + ACTION_LABEL[p.action] + "</span>" + (link ? '<span>·</span><span class="pay-meta-link">' + esc(link) + "</span>" : "") + "</div></div></div>" +
+        '<div class="item-actions">' +
+          '<button type="button" class="a-btn" data-pact="up" aria-label="上移 ' + esc(p.name) + '"' + (i === 0 ? " disabled" : "") + ">" + ICON_UP + "</button>" +
+          '<button type="button" class="a-btn" data-pact="down" aria-label="下移 ' + esc(p.name) + '"' + (i === n - 1 ? " disabled" : "") + ">" + ICON_DOWN + "</button>" +
+          '<button type="button" class="a-btn pin-btn" data-pact="pin" aria-pressed="' + p.pinned + '">' + (p.pinned ? "取消釘選" : "釘選") + "</button>" +
+          '<span style="flex:1"></span>' +
+          '<button type="button" class="a-btn" data-pact="edit">編輯</button>' +
+          '<button type="button" class="a-btn del" data-pact="del">刪除</button>' +
+        "</div></li>";
+    }).join("");
+  }
+  $("payList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pact]"); if (!b || b.disabled) return;
+    var id = b.closest(".pay-item").getAttribute("data-pid");
+    var i = payIdx(id), act = b.getAttribute("data-pact");
+    if (act === "up" && i > 0) { var t = state.pays[i - 1]; state.pays[i - 1] = state.pays[i]; state.pays[i] = t; }
+    else if (act === "down" && i < state.pays.length - 1) { var t2 = state.pays[i + 1]; state.pays[i + 1] = state.pays[i]; state.pays[i] = t2; }
+    else if (act === "pin") { state.pays[i].pinned = !state.pays[i].pinned; }
+    else if (act === "edit") { openPaySheet(id); return; }
+    else if (act === "del") {
+      ask("要刪除「" + state.pays[i].name + "」嗎？", "刪除", function () {
+        state.pays.splice(i, 1); save(); renderPayList(); renderPayStrips(); toast("已刪除");
+      });
+      return;
+    }
+    save(); renderPayList(); renderPayStrips();
+  });
+
+  function renderPaySwatches() {
+    $("pColors").innerHTML = COLORS.map(function (c) {
+      return '<button type="button" class="swatch" role="radio" data-pcolor="' + c.id + '" aria-checked="' + (c.id === payColor) + '" aria-label="' + c.name + '" style="--c:' + c.bg + '"></button>';
+    }).join("");
+  }
+  $("pColors").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-pcolor]"); if (!b) return;
+    payColor = b.getAttribute("data-pcolor"); renderPaySwatches();
+  });
+  function renderPresets() {
+    $("presetRow").innerHTML = PRESETS.map(function (p, i) {
+      var exists = state.pays.some(function (x) { return x.name === p.name; });
+      return '<button type="button" class="preset" data-preset="' + i + '"' + (exists ? " disabled" : "") + ">" + monoHtml({ mono: p.mono, short: p.short, color: p.color }, "pay") + esc(p.name) + "</button>";
+    }).join("");
+  }
+  $("presetRow").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-preset]"); if (!b || b.disabled) return;
+    var p = PRESETS[+b.getAttribute("data-preset")];
+    $("pName").value = p.name; $("pShort").value = p.short; $("pMono").value = p.mono; payColor = p.color; $("pAction").value = p.action;
+    $("pPayLink").value = ""; $("pScanLink").value = "";
+    renderPaySwatches();
+  });
+  $("customPick").addEventListener("click", function () {
+    $("customNote").hidden = false;
+    $("pName").value = ""; $("pShort").value = ""; $("pMono").value = ""; $("pPayLink").value = ""; $("pScanLink").value = "";
+    $("pName").focus({ preventScroll: true });
+  });
+  function openPaySheet(id) {
+    editingPayId = id || null;
+    var p = id ? findPay(id) : null;
+    $("paySheetTitle").textContent = id ? "編輯支付 APP" : "加入其他 APP";
+    $("presetBox").hidden = !!id;
+    $("customNote").hidden = true;
+    $("pHint").hidden = true;
+    $("pName").value = p ? p.name : "";
+    $("pShort").value = p ? p.short : "";
+    $("pMono").value = p ? p.mono : "";
+    payColor = p ? p.color : "slate";
+    $("pAction").value = p ? p.action : "pay";
+    $("pPayLink").value = p ? p.payLink : "";
+    $("pScanLink").value = p ? p.scanLink : "";
+    renderPresets(); renderPaySwatches();
+    $("paySheetWrap").hidden = false;
+    $("paySheet").querySelector(".sheet-body").scrollTop = 0;
+  }
+  function closePaySheet() { $("paySheetWrap").hidden = true; editingPayId = null; }
+  $("payAdd").addEventListener("click", function () { openPaySheet(null); });
+  $("paySheetClose").addEventListener("click", closePaySheet);
+  $("paySheetCancel").addEventListener("click", closePaySheet);
+  $("paySheetBackdrop").addEventListener("click", closePaySheet);
+  $("paySheet").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("pName").value.trim();
+    if (!name) { $("pHint").hidden = false; $("pHint").textContent = "請輸入 APP 名稱"; return; }
+    var short = $("pShort").value.trim() || name.slice(0, 6);
+    var mono = $("pMono").value.trim() || short.slice(0, 2);
+    var data = { name: name, short: short, mono: mono, color: payColor, action: $("pAction").value, payLink: $("pPayLink").value.trim(), scanLink: $("pScanLink").value.trim() };
+    if (editingPayId) {
+      var p = findPay(editingPayId);
+      for (var k in data) p[k] = data[k];
+      toast("已更新「" + name + "」");
+    } else {
+      data.id = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      data.pinned = true; data.builtin = false;
+      state.pays.push(data);
+      toast("已加入「" + short + "」並釘選");
+    }
+    save(); closePaySheet(); renderPayList(); renderPayStrips();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!$("jump").hidden) closeJump();
+    else if (!$("moreWrap").hidden) closeMore();
+    else if (!$("paySheetWrap").hidden) closePaySheet();
+  });
+
   // ---------- 啟動 ----------
+  ensurePays();
   renderFilters();
   setSize(state.size);
+  renderPayStrips();
+  setManageTab("codes");
   setView("home");
   renderList();
   window.__demo = { getState: function () { return clone(state); }, key: KEY };
