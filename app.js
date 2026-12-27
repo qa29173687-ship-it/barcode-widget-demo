@@ -1,22 +1,40 @@
-/* 條碼切換小工具 DEMO：畫面邏輯 */
+/* 條碼小工具 DEMO：APP 快捷磚邏輯 */
 (function () {
   "use strict";
-  var KEY = "barcode-widget-demo-v1";
+  var KEY = "barcode-widget-demo-v2";
   var CATS = ["載具", "超商", "量販", "其他"];
   var FMT_LABEL = { code39: "Code 39", code128: "Code 128", ean13: "EAN-13", qr: "QR Code" };
+  var PAGE = 8;
+
+  var COLORS = [
+    { id: "slate", name: "灰藍", bg: "#334155", fg: "#ffffff" },
+    { id: "orange", name: "橘", bg: "#e8590c", fg: "#ffffff" },
+    { id: "green", name: "綠", bg: "#00875a", fg: "#ffffff" },
+    { id: "blue", name: "藍", bg: "#1d4ed8", fg: "#ffffff" },
+    { id: "red", name: "紅", bg: "#c8102e", fg: "#ffffff" },
+    { id: "navy", name: "深藍", bg: "#1e3a8a", fg: "#ffffff" },
+    { id: "amber", name: "黃", bg: "#f5b800", fg: "#1b1b1a" },
+    { id: "teal", name: "青綠", bg: "#0f766e", fg: "#ffffff" },
+    { id: "brown", name: "咖啡", bg: "#7c4a2d", fg: "#ffffff" },
+    { id: "pink", name: "桃紅", bg: "#be185d", fg: "#ffffff" },
+    { id: "purple", name: "紫", bg: "#6d28d9", fg: "#ffffff" },
+    { id: "black", name: "黑", bg: "#1f1f1f", fg: "#ffffff" }
+  ];
+  function colorOf(id) { for (var i = 0; i < COLORS.length; i++) if (COLORS[i].id === id) return COLORS[i]; return COLORS[0]; }
 
   // 全部為虛構的範例資料
   var SAMPLE = [
-    { id: "s1", name: "發票載具（範例）", cat: "載具", fmt: "code39", value: "/AB12345" },
-    { id: "s2", name: "7-11 會員（範例）", cat: "超商", fmt: "code128", value: "DEMO711000123" },
-    { id: "s3", name: "全家會員（範例）", cat: "超商", fmt: "code128", value: "DEMOFAMI000456" },
-    { id: "s4", name: "好市多會員（範例）", cat: "量販", fmt: "ean13", value: "2000000000015" },
-    { id: "s5", name: "全聯會員（範例）", cat: "量販", fmt: "code128", value: "DEMOPX000789" },
-    { id: "s6", name: "中油 VIP（範例）", cat: "其他", fmt: "code128", value: "DEMOCPC000321" },
-    { id: "s7", name: "停車折抵 QR（範例）", cat: "其他", fmt: "qr", value: "https://example.com/demo-parking/SAMPLE-0001" }
+    { id: "s1", name: "發票載具（範例）", short: "發票載具", mono: "/AB", color: "slate", cat: "載具", fmt: "code39", value: "/AB12345" },
+    { id: "s2", name: "7-11 會員（範例）", short: "7-11", mono: "7-11", color: "orange", cat: "超商", fmt: "code128", value: "DEMO711000123" },
+    { id: "s3", name: "全家會員（範例）", short: "全家", mono: "全家", color: "green", cat: "超商", fmt: "code128", value: "DEMOFAMI000456" },
+    { id: "s4", name: "全聯會員（範例）", short: "全聯", mono: "PX", color: "blue", cat: "量販", fmt: "code128", value: "DEMOPX000789" },
+    { id: "s5", name: "好市多會員（範例）", short: "好市多", mono: "好市多", color: "red", cat: "量販", fmt: "ean13", value: "2000000000015" },
+    { id: "s6", name: "中油 VIP（範例）", short: "中油", mono: "中油", color: "navy", cat: "其他", fmt: "code128", value: "DEMOCPC000321" },
+    { id: "s7", name: "麥當勞會員（範例）", short: "麥當勞", mono: "M", color: "amber", cat: "其他", fmt: "qr", value: "DEMO-MCD-MEMBER-SAMPLE-0007" },
+    { id: "s8", name: "屈臣氏會員（範例）", short: "屈臣氏", mono: "屈臣氏", color: "teal", cat: "其他", fmt: "code128", value: "DEMOWATSON000654" }
   ];
-  var IMPORT_SCAN = { name: "健身房會員（範例）", cat: "其他", fmt: "code128", value: "DEMOGYM000888" };
-  var IMPORT_SHOT = { name: "咖啡集點（範例）", cat: "其他", fmt: "qr", value: "DEMO-COFFEE-STAMP-0002" };
+  var IMPORT_SCAN = { name: "健身房會員（範例）", short: "健身", mono: "健身", color: "brown", cat: "其他", fmt: "code128", value: "DEMOGYM000888" };
+  var IMPORT_SHOT = { name: "咖啡集點（範例）", short: "咖啡", mono: "咖啡", color: "pink", cat: "其他", fmt: "qr", value: "DEMO-COFFEE-STAMP-0002" };
 
   var $ = function (id) { return document.getElementById(id); };
   var state = load();
@@ -25,10 +43,18 @@
   var query = "";
   var editingId = null;
   var confirmAction = null;
+  var page = 0;
+  var scanId = null;
+  var pickedColor = "slate";
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  function defaults() {
-    return { items: clone(SAMPLE), defaultId: "s1", currentId: "s1", style: "A" };
+  function defaults() { return { items: clone(SAMPLE), carrierId: "s1", style: "A" }; }
+  function findIn(arr, id) { for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i]; return null; }
+  function normalizeItem(it, i) {
+    if (!it.short) it.short = String(it.name || "").replace(/（範例）$/, "").slice(0, 6) || "條碼";
+    if (!it.mono) it.mono = it.short.slice(0, 3);
+    if (!it.color) it.color = COLORS[i % COLORS.length].id;
+    return it;
   }
   function load() {
     try {
@@ -36,10 +62,12 @@
       if (raw) {
         var s = JSON.parse(raw);
         if (s && Array.isArray(s.items)) {
-          s.items = s.items.filter(function (it) { return it && it.id && it.fmt && typeof it.value === "string"; });
+          s.items = s.items.filter(function (it) { return it && it.id && it.fmt && typeof it.value === "string"; }).map(normalizeItem);
           if (!s.items.length) return defaults();
-          if (!findIn(s.items, s.defaultId)) s.defaultId = s.items[0].id;
-          if (!findIn(s.items, s.currentId)) s.currentId = s.defaultId;
+          if (!findIn(s.items, s.carrierId)) {
+            var c = s.items.filter(function (it) { return it.cat === "載具"; })[0];
+            s.carrierId = (c || s.items[0]).id;
+          }
           if (s.style !== "B") s.style = "A";
           return s;
         }
@@ -47,18 +75,25 @@
     } catch (e) {}
     return defaults();
   }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
-  }
-  function findIn(arr, id) { for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i]; return null; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   function idxOf(id) { for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return i; return -1; }
-  function current() { var i = idxOf(state.currentId); return state.items[i < 0 ? 0 : i]; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function carrier() { return findIn(state.items, state.carrierId) || state.items[0]; }
 
-  function renderInto(el, item, opts) {
-    var r = Barcodes.svg(item.fmt, item.value, opts);
-    el.innerHTML = r.ok ? r.svg : '<span class="bad-code">無法產生條碼</span>';
+  function renderInto(el, item) {
+    var r = Barcodes.svg(item.fmt, item.value);
+    el.innerHTML = r.ok ? r.svg : '<span>無法產生條碼</span>';
     return r;
+  }
+  function monoHtml(it, size) {
+    var c = colorOf(it.color);
+    var m = it.mono || it.short;
+    var len = m.length >= 4 ? " len4" : m.length === 3 ? " len3" : "";
+    return '<span class="mono mono-' + size + len + '" style="--c:' + c.bg + ';--cf:' + c.fg + '">' + esc(m) + "</span>";
+  }
+  function tileHtml(it, extra) {
+    return '<button type="button" class="tile' + (extra || "") + '" data-open="' + esc(it.id) + '" aria-label="打開 ' + esc(it.name) + ' 條碼">' +
+      monoHtml(it, "tile") + '<span class="tile-name">' + esc(it.short) + "</span></button>";
   }
 
   // ---------- 時鐘 ----------
@@ -85,97 +120,131 @@
   }
   $("tab-home").addEventListener("click", function () { setView("home"); });
   $("tab-manage").addEventListener("click", function () { setView("manage"); });
-  $("wManage").addEventListener("click", function () { setView("manage"); });
+  $("wManageA").addEventListener("click", function () { setView("manage"); });
+  $("wManageB").addEventListener("click", function () { setView("manage"); });
   $("mBack").addEventListener("click", function () { setView("home"); });
 
   function setStyle(s) {
     state.style = s === "B" ? "B" : "A";
     save();
-    $("widget").setAttribute("data-style", state.style);
+    $("widgetA").hidden = state.style !== "A";
+    $("widgetB").hidden = state.style !== "B";
     $("style-A").setAttribute("aria-checked", state.style === "A");
     $("style-B").setAttribute("aria-checked", state.style === "B");
-    renderWidget();
+    renderWidgets();
   }
   $("style-A").addEventListener("click", function () { setStyle("A"); });
   $("style-B").addEventListener("click", function () { setStyle("B"); });
 
-  // ---------- 小工具 ----------
-  function shortName(it) { return it.name.replace(/（範例）$/, ""); }
-
-  function renderWidget() {
-    var it = current();
-    var i = idxOf(it.id), n = state.items.length;
-    $("wName").textContent = it.name;
-    $("wCat").textContent = it.cat;
-    renderInto($("wSvg"), it);
-    $("wText").textContent = it.value;
-    $("wPage").textContent = (i + 1) + " / " + n;
-    var chips = $("wChips");
-    chips.innerHTML = state.items.map(function (x) {
-      return '<button type="button" class="chip-q" role="tab" data-id="' + esc(x.id) + '" aria-selected="' + (x.id === it.id) + '">' + esc(shortName(x)) + "</button>";
-    }).join("");
-    var sel = chips.querySelector('[aria-selected="true"]');
-    if (sel && state.style === "B") {
-      var l = sel.offsetLeft, r = l + sel.offsetWidth;
-      if (l < chips.scrollLeft) chips.scrollLeft = l - 4;
-      else if (r > chips.scrollLeft + chips.clientWidth) chips.scrollLeft = r - chips.clientWidth + 4;
-    }
-    if (!$("scan").hidden) renderScan();
+  // ---------- 版面 A ----------
+  function pageCount() { return Math.max(1, Math.ceil(state.items.length / PAGE)); }
+  function renderA() {
+    var pages = pageCount();
+    if (page >= pages) page = pages - 1;
+    if (page < 0) page = 0;
+    var slice = state.items.slice(page * PAGE, page * PAGE + PAGE);
+    var html = slice.map(function (it) { return tileHtml(it); }).join("");
+    if (pages > 1) for (var k = slice.length; k < PAGE; k++) html += '<span class="tile tile-empty" aria-hidden="true"></span>';
+    $("tileGrid").innerHTML = html;
+    $("waPager").hidden = pages <= 1;
+    $("pgPrev").disabled = page === 0;
+    $("pgNext").disabled = page >= pages - 1;
+    var dots = "";
+    for (var p = 0; p < pages; p++) dots += '<span class="pg-dot' + (p === page ? " on" : "") + '"></span>';
+    $("pgDots").innerHTML = dots;
   }
-  $("wChips").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-id]");
-    if (!b) return;
-    state.currentId = b.getAttribute("data-id"); save(); renderWidget();
-  });
+  function goPage(d) { page += d; renderA(); }
+  $("pgPrev").addEventListener("click", function () { goPage(-1); });
+  $("pgNext").addEventListener("click", function () { goPage(1); });
 
-  function step(d) {
-    var n = state.items.length;
-    var i = idxOf(current().id);
-    i = (i + d + n) % n;
-    state.currentId = state.items[i].id; save(); renderWidget();
-  }
-  $("wPrev").addEventListener("click", function () { step(-1); });
-  $("wNext").addEventListener("click", function () { step(1); });
-  $("scanPrev").addEventListener("click", function () { step(-1); });
-  $("scanNext").addEventListener("click", function () { step(1); });
-
-  // 左右滑動
-  function addSwipe(el, onTap) {
-    var sx = 0, sy = 0, st = 0, active = false;
-    el.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; st = Date.now(); active = true; });
+  // 磚區左右滑動翻頁
+  (function () {
+    var el = $("widgetA"), sx = 0, sy = 0, active = false;
+    el.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; active = true; });
     el.addEventListener("pointerup", function (e) {
       if (!active) return; active = false;
-      e.stopPropagation();
       var dx = e.clientX - sx, dy = e.clientY - sy;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) { step(dx < 0 ? 1 : -1); return; }
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && onTap) onTap();
+      if (pageCount() > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        el.dataset.swiped = "1";
+        setTimeout(function () { delete el.dataset.swiped; }, 300);
+        if (dx < 0 && page < pageCount() - 1) goPage(1);
+        else if (dx > 0 && page > 0) goPage(-1);
+      }
     });
     el.addEventListener("pointercancel", function () { active = false; });
+  })();
+
+  // ---------- 版面 B ----------
+  function renderB() {
+    var c = carrier();
+    $("wbCarrierMono").outerHTML = monoHtml(c, "sm").replace('class="mono', 'id="wbCarrierMono" class="mono');
+    $("wbCarrierName").textContent = c.short;
+    renderInto($("wbSvg"), c);
+    $("wbText").textContent = c.value;
+    $("wbCode").setAttribute("data-open", c.id);
+    var others = state.items.filter(function (it) { return it.id !== c.id; });
+    var max = 5;
+    var html;
+    if (others.length > max) {
+      html = others.slice(0, max - 1).map(function (it) { return tileHtml(it); }).join("");
+      html += '<button type="button" class="tile wb-more" id="wbMore" aria-label="看全部條碼磚">全部<br>' + state.items.length + " 張</button>";
+    } else {
+      html = others.slice(0, max).map(function (it) { return tileHtml(it); }).join("");
+    }
+    $("wbTiles").innerHTML = html;
   }
-  addSwipe($("widget"), null);
-  addSwipe($("wCode"), openScan);
-  addSwipe($("scanCode"), null);
-  $("wCode").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openScan(); } });
+  $("wbTiles").addEventListener("click", function (e) {
+    if (e.target.closest("#wbMore")) setStyle("A");
+  });
+
+  function renderWidgets() { renderA(); renderB(); }
+
+  // 點磚 → 全螢幕
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-open]");
+    if (!t) return;
+    if ($("widgetA").dataset.swiped) return;
+    openScan(t.getAttribute("data-open"));
+  });
 
   // ---------- 掃描模式 ----------
   function renderScan() {
-    var it = current();
-    var i = idxOf(it.id);
-    $("scanName").textContent = it.name;
-    $("scanCat").textContent = it.cat;
+    var it = findIn(state.items, scanId) || state.items[0];
+    scanId = it.id;
+    var c = colorOf(it.color);
+    $("scanBrand").style.setProperty("--c", c.bg);
+    $("scanMono").outerHTML = monoHtml(it, "lg").replace('class="mono', 'id="scanMono" class="mono');
+    $("scanName").textContent = it.short;
+    $("scanSub").textContent = it.name + "・" + FMT_LABEL[it.fmt] + "・範例資料";
     renderInto($("scanSvg"), it);
     $("scanText").textContent = it.value;
-    $("scanPage").textContent = (i + 1) + " / " + state.items.length;
+    var car = carrier();
+    var html = "";
+    if (car.id !== it.id) {
+      html += '<button type="button" class="q-btn q-carrier" data-switch="' + esc(car.id) + '">' + monoHtml(car, "md") + "<span>切到" + esc(car.short) + "</span></button>";
+    }
+    var idx = idxOf(it.id);
+    var near = [];
+    for (var k = 1; k < state.items.length; k++) near.push(state.items[(idx + k) % state.items.length]);
+    near.forEach(function (x) {
+      if (x.id === it.id || x.id === car.id) return;
+      html += '<button type="button" class="q-btn" data-switch="' + esc(x.id) + '">' + monoHtml(x, "md") + "<span>" + esc(x.short) + "</span></button>";
+    });
+    $("scanQuickRow").innerHTML = html;
+    $("scanQuickRow").scrollLeft = 0;
+    $("scanQuick").hidden = !html;
   }
-  function openScan() { renderScan(); $("scan").hidden = false; }
+  function openScan(id) { scanId = id; renderScan(); $("scan").hidden = false; }
   function closeScan() { $("scan").hidden = true; }
+  $("scanQuickRow").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-switch]");
+    if (!b) return;
+    scanId = b.getAttribute("data-switch");
+    renderScan();
+  });
   $("scanClose").addEventListener("click", closeScan);
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { if (!$("confirmWrap").hidden) closeConfirm(); else if (!$("sheetWrap").hidden) closeSheet(); else closeScan(); }
-    if (!$("scan").hidden && $("sheetWrap").hidden) {
-      if (e.key === "ArrowLeft") step(-1);
-      if (e.key === "ArrowRight") step(1);
-    }
   });
 
   // ---------- 管理清單 ----------
@@ -193,7 +262,6 @@
 
   var ICON_UP = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>';
   var ICON_DOWN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10l6 6 6-6"/></svg>';
-  var ICON_STAR = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 16.9l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/></svg>';
 
   function renderList() {
     var n = state.items.length;
@@ -201,27 +269,31 @@
     var q = query;
     var shown = state.items.filter(function (it) {
       if (filter !== "全部" && it.cat !== filter) return false;
-      if (q && (it.name + " " + it.value).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (it.name + " " + it.short + " " + it.value).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     var filtering = filter !== "全部" || !!q;
+    var car = carrier();
     $("mList").innerHTML = shown.map(function (it) {
       var i = idxOf(it.id);
-      var isDef = it.id === state.defaultId;
-      var r = Barcodes.svg(it.fmt, it.value, { digits: true });
+      var isCar = it.id === car.id;
+      var r = Barcodes.svg(it.fmt, it.value);
+      var pg = Math.floor(i / PAGE) + 1;
       return '<li class="item" data-id="' + esc(it.id) + '">' +
         '<div class="item-top">' +
-          '<div class="item-prev">' + (r.ok ? r.svg : "") + "</div>" +
+          '<span class="item-pos">' + (i + 1) + "</span>" +
+          monoHtml(it, "list") +
           '<div class="item-info">' +
-            '<div class="item-name"><span class="nm">' + esc(it.name) + "</span>" + (isDef ? '<span class="default-mark">預設顯示</span>' : "") + "</div>" +
-            '<div class="item-meta"><span>' + esc(it.cat) + "</span><span>·</span><span>" + FMT_LABEL[it.fmt] + '</span><span>·</span><span class="item-val">' + esc(it.value) + "</span></div>" +
+            '<div class="item-name"><span class="nm">' + esc(it.name) + "</span>" + (isCar ? '<span class="default-mark">發票載具</span>' : "") + "</div>" +
+            '<div class="item-meta"><span>磚：' + esc(it.short) + "</span><span>·</span><span>" + esc(it.cat) + "</span><span>·</span><span>" + FMT_LABEL[it.fmt] + '</span><span>·</span><span class="item-val">' + esc(it.value) + "</span>" + (n > PAGE ? '<span class="page-mark">第 ' + pg + " 頁</span>" : "") + "</div>" +
           "</div>" +
+          '<div class="item-prev">' + (r.ok ? r.svg : "") + "</div>" +
         "</div>" +
         '<div class="item-actions">' +
           '<button type="button" class="a-btn" data-act="up" aria-label="上移 ' + esc(it.name) + '"' + (i === 0 || filtering ? " disabled" : "") + ">" + ICON_UP + "</button>" +
           '<button type="button" class="a-btn" data-act="down" aria-label="下移 ' + esc(it.name) + '"' + (i === n - 1 || filtering ? " disabled" : "") + ">" + ICON_DOWN + "</button>" +
-          '<button type="button" class="a-btn star" data-act="star" aria-pressed="' + isDef + '" aria-label="設為預設顯示">' + ICON_STAR + "<span>" + (isDef ? "預設" : "設為預設") + "</span></button>" +
-          '<span class="a-spacer"></span>' +
+          (isCar ? "" : '<button type="button" class="a-btn star" data-act="carrier">設為發票載具</button>') +
+          '<span style="flex:1"></span>' +
           '<button type="button" class="a-btn" data-act="edit">編輯</button>' +
           '<button type="button" class="a-btn del" data-act="del">刪除</button>' +
         "</div>" +
@@ -238,24 +310,26 @@
     var i = idxOf(id);
     if (act === "up" && i > 0) { var t = state.items[i - 1]; state.items[i - 1] = state.items[i]; state.items[i] = t; }
     else if (act === "down" && i < state.items.length - 1) { var t2 = state.items[i + 1]; state.items[i + 1] = state.items[i]; state.items[i] = t2; }
-    else if (act === "star") { state.defaultId = id; state.currentId = id; toast("已設為預設顯示"); }
+    else if (act === "carrier") { state.carrierId = id; toast("已設為發票載具"); }
     else if (act === "edit") { openSheet(id); return; }
     else if (act === "del") {
       if (state.items.length <= 1) { toast("至少要保留一張條碼"); return; }
       ask("要刪除「" + state.items[i].name + "」嗎？", "刪除", function () {
         state.items.splice(i, 1);
-        if (state.defaultId === id) state.defaultId = state.items[0].id;
-        if (state.currentId === id) state.currentId = state.defaultId;
-        save(); renderList(); renderWidget(); toast("已刪除");
+        if (state.carrierId === id) {
+          var c = state.items.filter(function (it) { return it.cat === "載具"; })[0];
+          state.carrierId = (c || state.items[0]).id;
+        }
+        save(); renderList(); renderWidgets(); toast("已刪除");
       });
       return;
     }
-    save(); renderList(); renderWidget();
+    save(); renderList(); renderWidgets();
   });
 
   $("mReset").addEventListener("click", function () {
     ask("要把所有條碼重設成原本的範例資料嗎？", "重設", function () {
-      state = defaults(); save(); filter = "全部"; query = ""; $("mSearch").value = "";
+      state = defaults(); save(); filter = "全部"; query = ""; $("mSearch").value = ""; page = 0;
       renderFilters(); renderList(); setStyle(state.style); toast("已重設為範例資料");
     });
   });
@@ -279,19 +353,43 @@
     ean13: "EAN-13：12 位數字會自動補檢查碼，或直接輸入 13 位",
     qr: "QR Code：任何文字或網址都可以"
   };
+  function renderSwatches() {
+    $("fColors").innerHTML = COLORS.map(function (c) {
+      return '<button type="button" class="swatch" role="radio" data-color="' + c.id + '" aria-checked="' + (c.id === pickedColor) + '" aria-label="' + c.name + '" title="' + c.name + '" style="--c:' + c.bg + '"></button>';
+    }).join("");
+  }
+  $("fColors").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-color]"); if (!b) return;
+    pickedColor = b.getAttribute("data-color"); renderSwatches(); updateTilePreview();
+  });
+  function autoShort() {
+    var s = $("fShort").value.trim();
+    if (s) return s;
+    return $("fName").value.trim().replace(/（範例）$/, "").slice(0, 6) || "條碼";
+  }
+  function updateTilePreview() {
+    var short = autoShort();
+    var mono = $("fMono").value.trim() || short.slice(0, 3);
+    $("tilePreview").innerHTML = monoHtml({ mono: mono, short: short, color: pickedColor }, "tile") + '<span class="tile-name">' + esc(short) + "</span>";
+  }
+  ["fShort", "fMono", "fName"].forEach(function (id) { $(id).addEventListener("input", updateTilePreview); });
+
   function openSheet(id) {
     editingId = id || null;
     $("sheetTitle").textContent = id ? "編輯條碼" : "新增條碼";
     $("impMsg").hidden = true;
     var it = id ? findIn(state.items, id) : null;
     $("fName").value = it ? it.name : "";
+    $("fShort").value = it ? it.short : "";
+    $("fMono").value = it ? it.mono : "";
+    pickedColor = it ? it.color : COLORS[state.items.length % COLORS.length].id;
     $("fCat").value = it ? it.cat : "其他";
     $("fFmt").value = it ? it.fmt : "code128";
     $("fValue").value = it ? it.value : "";
     document.querySelector(".demo-import").hidden = !!id;
-    updatePreview();
+    renderSwatches(); updateTilePreview(); updatePreview();
     $("sheetWrap").hidden = false;
-    setTimeout(function () { if (!id) $("fName").focus({ preventScroll: true }); }, 50);
+    $("sheet").querySelector(".sheet-body").scrollTop = 0;
   }
   function closeSheet() { $("sheetWrap").hidden = true; editingId = null; }
   $("mAdd").addEventListener("click", function () { openSheet(null); });
@@ -323,8 +421,9 @@
   ["fValue", "fFmt"].forEach(function (id) { $(id).addEventListener("input", updatePreview); });
 
   function fillImport(src, msg) {
-    $("fName").value = src.name; $("fCat").value = src.cat; $("fFmt").value = src.fmt; $("fValue").value = src.value;
-    updatePreview();
+    $("fName").value = src.name; $("fShort").value = src.short; $("fMono").value = src.mono; pickedColor = src.color;
+    $("fCat").value = src.cat; $("fFmt").value = src.fmt; $("fValue").value = src.value;
+    renderSwatches(); updateTilePreview(); updatePreview();
     $("impMsg").textContent = msg; $("impMsg").hidden = false;
   }
   $("impScan").addEventListener("click", function () { fillImport(IMPORT_SCAN, "DEMO：模擬相機掃描成功，已帶入範例條碼，可再修改"); });
@@ -339,21 +438,22 @@
     var r = updatePreview();
     if (!val || !r) { if (!val) { $("fHint").className = "hint bad"; $("fHint").textContent = "請輸入條碼內容"; } return; }
     var norm = r.normalized || val;
+    var short = autoShort();
+    var mono = $("fMono").value.trim() || short.slice(0, 3);
     if (editingId) {
       var it = findIn(state.items, editingId);
-      it.name = name; it.cat = $("fCat").value; it.fmt = fmt; it.value = norm;
+      it.name = name; it.short = short; it.mono = mono; it.color = pickedColor; it.cat = $("fCat").value; it.fmt = fmt; it.value = norm;
       toast("已更新「" + name + "」");
     } else {
       var id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      state.items.push({ id: id, name: name, cat: $("fCat").value, fmt: fmt, value: norm });
-      state.currentId = id;
+      state.items.push({ id: id, name: name, short: short, mono: mono, color: pickedColor, cat: $("fCat").value, fmt: fmt, value: norm });
+      page = Math.floor((state.items.length - 1) / PAGE);
       filter = "全部"; query = ""; $("mSearch").value = ""; renderFilters();
-      toast("已新增「" + name + "」");
+      toast("已新增「" + short + "」，桌面磚已更新");
     }
-    save(); closeSheet(); renderList(); renderWidget();
+    save(); closeSheet(); renderList(); renderWidgets();
   });
 
-  // ---------- 提示 ----------
   var toastTimer = null;
   function toast(msg) {
     var t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -361,13 +461,9 @@
   }
 
   // ---------- 啟動 ----------
-  // 每次開啟時，小工具顯示預設的那張
-  state.currentId = state.defaultId;
   renderFilters();
   setStyle(state.style);
   setView("home");
   renderList();
-
-  // 測試用
-  window.__demo = { getState: function () { return clone(state); } };
+  window.__demo = { getState: function () { return clone(state); }, key: KEY };
 })();
