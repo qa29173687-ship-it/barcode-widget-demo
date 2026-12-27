@@ -4,38 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>條碼小工具 DEMO</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23fff'/%3E%3Cg fill='%23111'%3E%3Crect x='5' y='7' width='3' height='18'/%3E%3Crect x='10' y='7' width='1.5' height='18'/%3E%3Crect x='13.5' y='7' width='4' height='18'/%3E%3Crect x='19.5' y='7' width='2' height='18'/%3E%3Crect x='23.5' y='7' width='3.5' height='18'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=4">
+<title>結帳快捷 DEMO</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Crect x='7' y='7' width='8' height='8' rx='2.5' fill='%23fff'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2.5' fill='%23fff' opacity='.6'/%3E%3Crect x='7' y='17' width='8' height='8' rx='2.5' fill='%23fff' opacity='.6'/%3E%3Crect x='17' y='17' width='8' height='8' rx='2.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <div class="page">
-  <header class="toolbar" id="toolbar">
-    <div class="tb-title">
-      <strong>條碼小工具</strong>
-      <span class="tag">DEMO</span>
-      <span class="tag tag-sample">全部為範例資料</span>
+  <header class="demobar" id="demobar">
+    <div class="demo-title">
+      <strong>結帳快捷</strong>
+      <span class="demo-tag">DEMO</span>
     </div>
-    <div class="tb-group">
-      <span class="tb-label">畫面</span>
-      <div class="seg" role="tablist" aria-label="切換畫面">
-        <button type="button" role="tab" data-view="home" id="tab-home">手機桌面</button>
-        <button type="button" role="tab" data-view="manage" id="tab-manage">管理 APP</button>
-      </div>
+    <div class="seg" role="tablist" aria-label="切換畫面">
+      <button type="button" role="tab" id="viewHome" data-view="home" aria-selected="true"><span class="lbl-d">桌面小工具預覽</span><span class="lbl-m">桌面小工具</span></button>
+      <button type="button" role="tab" id="viewSettings" data-view="settings" aria-selected="false"><span class="lbl-d">結帳快捷設定</span><span class="lbl-m">設定</span></button>
     </div>
-    <div class="tb-group" id="styleGroup">
-      <span class="tb-label">小工具大小</span>
-      <div class="seg" role="radiogroup" aria-label="小工具版面">
-        <button type="button" role="radio" data-style="L" id="style-L"><span class="lbl-d">4×3：上面條碼＋下面 8 格 APP（推薦）</span><span class="lbl-m">4×3 上面條碼＋8 格（推薦）</span></button>
-        <button type="button" role="radio" data-style="S" id="style-S"><span class="lbl-d">4×2：上面條碼＋下面 4 格可翻頁</span><span class="lbl-m">4×2 上面條碼＋4 格</span></button>
-      </div>
+    <div class="seg seg-size" id="sizeGroup" role="radiogroup" aria-label="小工具大小">
+      <button type="button" role="radio" id="sizeL" data-size="L" aria-checked="true"><span class="lbl-d">4×3 大號推薦（12 格・上下滑動）</span><span class="lbl-m">4×3 大號（12 格）</span></button>
+      <button type="button" role="radio" id="sizeS" data-size="S" aria-checked="false"><span class="lbl-d">4×2（8 格・上下滑動）</span><span class="lbl-m">4×2（8 格）</span></button>
     </div>
   </header>
 
   <main class="stage">
     <div class="device" id="device">
       <div class="statusbar" aria-hidden="true">
-        <span class="sb-time" id="sbTime">20:40</span>
+        <span id="sbTime">13:00</span>
         <span class="sb-icons">
           <svg viewBox="0 0 16 16" width="14" height="14"><path d="M1 11h2v3H1zm4-3h2v6H5zm4-3h2v9H9zm4-3h2v12h-2z" fill="currentColor"/></svg>
           <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13.5 1.5 7a9.2 9.2 0 0 1 13 0L8 13.5z" fill="currentColor"/></svg>
@@ -43,50 +36,24 @@
         </span>
       </div>
 
-      <!-- 手機桌面 -->
-      <section class="screen home" id="screen-home" aria-label="手機桌面">
+      <!-- 桌面小工具預覽 -->
+      <section class="screen home" id="screenHome" aria-label="OPPO 桌面小工具預覽">
         <div class="clock" aria-hidden="true">
-          <div class="clock-time" id="clockTime">20:40</div>
-          <div class="clock-date" id="clockDate">12月26日 星期六</div>
+          <div class="clock-time" id="clockTime">13:00</div>
+          <div class="clock-date" id="clockDate">12月27日 星期日</div>
         </div>
 
-        <!-- 小工具：下方選 APP、上方直接切條碼 -->
-        <div class="widget pick" id="widget" data-size="L">
-          <div class="pk-top">
-            <div class="pk-head">
-              <span class="mono mono-sm" id="topMono"></span>
-              <span class="pk-name" id="topName"></span>
-              <span class="wa-sample">範例資料</span>
-              <span class="wa-spacer"></span>
-              <button type="button" class="w-manage" id="wManage" aria-label="開啟條碼管理">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-                <span>管理</span>
-              </button>
-            </div>
-            <button type="button" class="pk-code" id="topCode" aria-label="點一下放大目前條碼並調亮">
-              <span class="pk-svg" id="topSvg"></span>
-              <span class="pk-text" id="topText"></span>
-              <span class="pk-hint">點條碼放大並調亮</span>
-            </button>
+        <div class="widget" id="widget" data-size="L">
+          <div class="widget-scroll" id="widgetScroll" tabindex="0" aria-label="結帳快捷小工具，可上下滑動">
+            <div class="tile-grid" id="tileGrid"></div>
           </div>
-          <div class="pk-bottom">
-            <div class="pk-tiles" id="tileGrid" role="listbox" aria-label="選擇 APP 條碼"></div>
-            <div class="wa-pager" id="waPager" hidden>
-              <button type="button" class="pg-btn" id="pgPrev" aria-label="上一頁 APP">‹</button>
-              <span class="pg-dots" id="pgDots"></span>
-              <button type="button" class="pg-btn" id="pgNext" aria-label="下一頁 APP">›</button>
-            </div>
-          </div>
-          <div class="pk-pay" id="pkPay">
-            <div class="pk-pay-label"><span>快速跳轉支付</span><span class="pk-pay-arrow" aria-hidden="true">↗</span></div>
-            <div class="pk-pay-row" id="pkPayRow"></div>
-          </div>
+          <div class="scroll-fade" id="scrollFade" aria-hidden="true"></div>
         </div>
 
         <div class="apps" aria-hidden="true">
           <div class="app"><span class="ico ico-a">相</span><span>相簿</span></div>
           <div class="app"><span class="ico ico-b">設</span><span>設定</span></div>
-          <div class="app"><span class="ico ico-c">碼</span><span>條碼</span></div>
+          <div class="app"><span class="ico ico-c">訊</span><span>訊息</span></div>
           <div class="app"><span class="ico ico-d">日</span><span>日曆</span></div>
         </div>
         <div class="dock" aria-hidden="true">
@@ -97,299 +64,177 @@
         </div>
       </section>
 
-      <!-- 條碼管理 App -->
-      <section class="screen manage" id="screen-manage" aria-label="條碼管理 App" hidden>
-        <div class="m-head">
-          <button type="button" class="icon-btn" id="mBack" aria-label="回到手機桌面">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
-          </button>
-          <div class="m-title">
-            <h1>條碼管理</h1>
-            <span class="m-sub" id="mCount"></span>
+      <!-- 結帳快捷設定 -->
+      <section class="screen settings" id="screenSettings" aria-label="結帳快捷設定" hidden>
+        <div class="set-head">
+          <div class="set-title">
+            <h1>結帳快捷</h1>
+            <p id="setSub">桌面點一下，直接開啟結帳畫面</p>
           </div>
-          <button type="button" class="text-btn" id="mReset">重設範例資料</button>
-        </div>
-        <div class="m-tabs" role="tablist" aria-label="管理分類">
-          <button type="button" role="tab" id="mtab-codes" aria-selected="true">會員／載具條碼</button>
-          <button type="button" role="tab" id="mtab-pays" aria-selected="false">支付與外部 APP</button>
-        </div>
-        <div class="m-codes" id="mCodes">
-        <div class="m-search">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-          <input type="search" id="mSearch" placeholder="搜尋名稱或條碼內容" aria-label="搜尋條碼" autocomplete="off">
-        </div>
-        <div class="m-filters" id="mFilters" role="tablist" aria-label="分類篩選"></div>
-        <p class="m-note" id="mNote">清單順序就是桌面下方 APP 磚的排列順序，4×3 前 8 個、4×2 前 4 個顯示在第 1 頁。發票載具那一張會用在掃描畫面的「切到發票載具」。</p>
-        <ul class="m-list" id="mList"></ul>
-        <div class="m-empty" id="mEmpty" hidden>沒有符合的條碼</div>
-        <div class="m-foot">
-          <button type="button" class="btn btn-primary btn-block" id="mAdd">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-            新增條碼
-          </button>
-        </div>
-        </div>
-
-        <!-- 支付與外部 APP -->
-        <div class="m-pays" id="mPays" hidden>
-          <p class="m-note">釘選的支付 APP 會出現在桌面小工具的「快速跳轉支付」和全螢幕掃碼畫面的「掃完直接去支付」。順序就是顯示順序。</p>
-          <ul class="m-list pay-list" id="payList"></ul>
-          <div class="m-foot">
-            <button type="button" class="btn btn-primary btn-block" id="payAdd">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-              加入其他 APP
-            </button>
+          <div class="set-actions">
+            <button type="button" class="pill" id="btnPin">加到桌面</button>
+            <button type="button" class="pill" id="btnSort" aria-pressed="false">排序</button>
           </div>
+        </div>
+        <div class="filter" role="tablist" aria-label="篩選">
+          <button type="button" role="tab" id="filterAll" data-filter="all" aria-selected="true">全部 (<span id="countAll">14</span>)</button>
+          <button type="button" role="tab" id="filterInstalled" data-filter="installed" aria-selected="false">只看已安裝 (<span id="countInstalled">11</span>)</button>
+        </div>
+        <p class="sort-hint" id="sortHint" hidden>拖曳左側把手，或用上下箭頭調整順序，桌面小工具會同步更新。</p>
+        <ul class="rows" id="rows"></ul>
+        <div class="set-foot">
+          <button type="button" class="btn-primary" id="btnAdd">＋ 加入 APP</button>
         </div>
       </section>
 
-      <!-- 全螢幕掃描模式 -->
-      <div class="scan" id="scan" hidden role="dialog" aria-modal="true" aria-label="全螢幕掃描模式">
-        <div class="scan-banner" id="scanBanner">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
-          <span>已自動調至最高亮度</span>
+      <!-- 模擬開啟 -->
+      <div class="launch" id="launch" hidden role="status" aria-live="polite">
+        <div class="launch-card" id="launchCard">
+          <span class="badge badge-lg" id="launchBadge"></span>
+          <div class="launch-text">
+            <strong id="launchTitle"></strong>
+            <span id="launchSub"></span>
+          </div>
+          <button type="button" class="launch-close" id="launchClose" aria-label="關閉">關閉</button>
         </div>
-        <div class="scan-brand" id="scanBrand">
-          <span class="mono mono-lg" id="scanMono"></span>
-          <span class="scan-brand-text">
-            <span class="scan-name" id="scanName"></span>
-            <span class="scan-sub" id="scanSub"></span>
-          </span>
-        </div>
-        <button type="button" class="scan-code" id="scanCode" aria-label="條碼">
-          <span class="scan-svg" id="scanSvg"></span>
-          <span class="scan-text" id="scanText"></span>
-        </button>
-        <div class="scan-quick" id="scanQuick">
-          <div class="scan-quick-label">快速切換</div>
-          <div class="scan-quick-row" id="scanQuickRow"></div>
-        </div>
-        <div class="scan-pay" id="scanPay">
-          <div class="scan-quick-label">掃完直接去支付 <span aria-hidden="true">↗</span></div>
-          <div class="scan-pay-row" id="scanPayRow"></div>
-        </div>
-        <button type="button" class="btn btn-dark btn-block scan-close" id="scanClose">關閉並恢復亮度</button>
       </div>
 
-      <!-- 新增／編輯 -->
-      <div class="sheet-wrap" id="sheetWrap" hidden>
-        <div class="sheet-backdrop" id="sheetBackdrop"></div>
-        <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
+      <!-- 設定這張快捷 -->
+      <div class="sheet-wrap" id="editWrap" hidden>
+        <div class="sheet-backdrop" data-close="edit"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+          <div class="sheet-grip" aria-hidden="true"></div>
           <div class="sheet-head">
-            <h2 id="sheetTitle">新增條碼</h2>
-            <button type="button" class="icon-btn" id="sheetClose" aria-label="關閉">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            <h2 id="editTitle">設定這張快捷</h2>
+            <button type="button" class="icon-btn" data-close="edit" aria-label="關閉">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
           </div>
           <div class="sheet-body">
-            <div class="demo-import">
-              <span class="demo-import-label">DEMO 示範匯入</span>
-              <div class="demo-import-btns">
-                <button type="button" class="btn btn-outline" id="impScan">模擬相機掃描匯入</button>
-                <button type="button" class="btn btn-outline" id="impShot">模擬從截圖辨識匯入</button>
+            <div class="edit-identity">
+              <span class="badge badge-xl" id="editBadge"></span>
+              <label class="edit-name">
+                <span class="field-label">顯示名稱</span>
+                <input type="text" id="editShort" maxlength="8" autocomplete="off">
+              </label>
+            </div>
+            <div class="swatches" id="editColors" role="radiogroup" aria-label="代表色"></div>
+
+            <div class="field">
+              <span class="field-label">開啟方式</span>
+              <div class="seg seg-block" role="radiogroup" aria-label="開啟方式">
+                <button type="button" role="radio" id="modeHome" data-mode="home">直接開首頁（最穩）</button>
+                <button type="button" role="radio" id="modeCheckout" data-mode="checkout">直達結帳頁</button>
               </div>
-              <p class="demo-import-msg" id="impMsg" hidden></p>
             </div>
-            <label class="field">
-              <span class="field-label">名稱</span>
-              <input type="text" id="fName" maxlength="24" placeholder="例如：健身房會員（範例）" autocomplete="off">
-            </label>
-            <div class="field-row">
-              <label class="field">
-                <span class="field-label">短名稱（顯示在桌面磚上）</span>
-                <input type="text" id="fShort" maxlength="6" placeholder="例如：健身" autocomplete="off">
-              </label>
-              <label class="field field-narrow">
-                <span class="field-label">磚上的字</span>
-                <input type="text" id="fMono" maxlength="4" placeholder="自動" autocomplete="off">
-              </label>
+
+            <div class="checkout-opts" id="checkoutOpts" hidden>
+              <div class="chips" role="radiogroup" aria-label="結帳頁">
+                <button type="button" role="radio" class="chip" data-target="pay" id="targetPay">付款碼</button>
+                <button type="button" role="radio" class="chip" data-target="scan" id="targetScan">掃碼</button>
+              </div>
+              <button type="button" class="advanced-toggle" id="advancedToggle" aria-expanded="false">
+                <span>進階：掃描此 APP 內部頁面 / 自訂連結</span>
+                <span class="chev" aria-hidden="true">›</span>
+              </button>
+              <div class="advanced" id="advancedBox" hidden>
+                <button type="button" class="btn-soft" id="btnScanPages">掃描此 APP 內部頁面（模擬）</button>
+                <div class="page-list" id="pageList" hidden></div>
+                <label class="field">
+                  <span class="field-label">自訂連結（可不填）</span>
+                  <input type="text" id="editLink" placeholder="例如：付款碼頁面的連結" autocomplete="off" spellcheck="false">
+                </label>
+                <p class="hint">一般使用不需要設定這裡。正式版會列出這個 APP 裡可以直達的頁面，點一下就能選。</p>
+              </div>
             </div>
-            <div class="field">
-              <span class="field-label">代表色</span>
-              <div class="swatches" id="fColors" role="radiogroup" aria-label="代表色"></div>
-            </div>
-            <div class="tile-preview-row">
-              <span class="field-label">桌面磚預覽</span>
-              <div class="tile tile-preview" id="tilePreview"></div>
-            </div>
-            <div class="field-row">
-              <label class="field">
-                <span class="field-label">分類</span>
-                <select id="fCat">
-                  <option>載具</option>
-                  <option>超商</option>
-                  <option>量販</option>
-                  <option>其他</option>
-                </select>
-              </label>
-              <label class="field">
-                <span class="field-label">格式</span>
-                <select id="fFmt">
-                  <option value="code39">Code 39（發票載具）</option>
-                  <option value="code128">Code 128</option>
-                  <option value="ean13">EAN-13</option>
-                  <option value="qr">QR Code</option>
-                </select>
-              </label>
-            </div>
-            <label class="field">
-              <span class="field-label">條碼內容</span>
-              <input type="text" id="fValue" placeholder="" autocomplete="off" spellcheck="false">
-            </label>
-            <div class="preview" id="preview">
-              <div class="preview-svg" id="previewSvg"></div>
-              <div class="preview-text" id="previewText"></div>
-            </div>
-            <p class="hint" id="fHint"></p>
           </div>
           <div class="sheet-foot">
-            <button type="button" class="btn btn-outline" id="sheetCancel">取消</button>
-            <button type="submit" class="btn btn-primary" id="sheetSave">儲存</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- 加入／編輯支付或外部 APP -->
-      <div class="sheet-wrap" id="paySheetWrap" hidden>
-        <div class="sheet-backdrop" id="paySheetBackdrop"></div>
-        <form class="sheet" id="paySheet" role="dialog" aria-modal="true" aria-labelledby="paySheetTitle" novalidate>
-          <div class="sheet-head">
-            <h2 id="paySheetTitle">加入其他 APP</h2>
-            <button type="button" class="icon-btn" id="paySheetClose" aria-label="關閉">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
-          </div>
-          <div class="sheet-body">
-            <div class="preset-box" id="presetBox">
-              <span class="field-label">快速加入常見 APP</span>
-              <div class="preset-row" id="presetRow"></div>
-            </div>
-            <button type="button" class="btn btn-outline btn-block" id="customPick">自訂其他 APP（模擬從手機已安裝清單挑選）</button>
-            <p class="hint" id="customNote" hidden>Android 正式版可以直接從 OPPO 手機已安裝的 APP 清單挑選，不用輸入套件名稱。網頁 DEMO 先用手動輸入模擬。</p>
-            <label class="field">
-              <span class="field-label">APP 名稱</span>
-              <input type="text" id="pName" maxlength="24" placeholder="例如：Pi 錢包" autocomplete="off">
-            </label>
-            <div class="field-row">
-              <label class="field">
-                <span class="field-label">短名稱（顯示在按鈕上）</span>
-                <input type="text" id="pShort" maxlength="8" placeholder="例如：Pi" autocomplete="off">
-              </label>
-              <label class="field field-narrow">
-                <span class="field-label">徽章字</span>
-                <input type="text" id="pMono" maxlength="4" placeholder="自動" autocomplete="off">
-              </label>
-            </div>
-            <div class="field">
-              <span class="field-label">代表色</span>
-              <div class="swatches" id="pColors" role="radiogroup" aria-label="代表色"></div>
-            </div>
-            <label class="field">
-              <span class="field-label">預設動作</span>
-              <select id="pAction">
-                <option value="pay">顯示付款碼</option>
-                <option value="scan">開啟掃碼</option>
-                <option value="open">直接開啟 APP</option>
-              </select>
-            </label>
-            <label class="field">
-              <span class="field-label">付款碼 Deep Link（可不填）</span>
-              <input type="text" id="pPayLink" placeholder="例如：jkos://showQRCode" autocomplete="off" spellcheck="false">
-            </label>
-            <label class="field">
-              <span class="field-label">掃碼 Deep Link（可不填）</span>
-              <input type="text" id="pScanLink" placeholder="例如：jkos://scanQRCode" autocomplete="off" spellcheck="false">
-            </label>
-            <p class="hint">沒有填 Deep Link 時，會直接開啟該 APP。Android 正式版若該 APP 版本不支援 Deep Link，也會自動退回直接開啟 APP。</p>
-            <p class="hint bad" id="pHint" hidden></p>
-          </div>
-          <div class="sheet-foot">
-            <button type="button" class="btn btn-outline" id="paySheetCancel">取消</button>
-            <button type="submit" class="btn btn-primary" id="paySheetSave">儲存</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- 更多支付 APP -->
-      <div class="sheet-wrap" id="moreWrap" hidden>
-        <div class="sheet-backdrop" id="moreBackdrop"></div>
-        <div class="sheet more-sheet" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
-          <div class="sheet-head">
-            <h2 id="moreTitle">跳轉支付 APP</h2>
-            <button type="button" class="icon-btn" id="moreClose" aria-label="關閉">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
-          </div>
-          <div class="sheet-body">
-            <div class="more-grid" id="moreGrid"></div>
-            <button type="button" class="btn btn-outline btn-block" id="moreManage">管理支付與外部 APP</button>
+            <button type="button" class="btn-remove" id="btnRemove">移除這張快捷</button>
+            <button type="button" class="btn-dark" id="btnDone">完成</button>
           </div>
         </div>
       </div>
 
-      <!-- 模擬跳轉 -->
-      <div class="jump" id="jump" hidden role="dialog" aria-modal="true" aria-labelledby="jumpName">
-        <div class="jump-card">
-          <div class="jump-top">
-            <span class="mono mono-lg" id="jumpMono"></span>
-            <div class="jump-titles">
-              <span class="jump-kicker">模擬跳轉到</span>
-              <span class="jump-name" id="jumpName"></span>
-            </div>
+      <!-- 加入 APP -->
+      <div class="sheet-wrap" id="addWrap" hidden>
+        <div class="sheet-backdrop" data-close="add"></div>
+        <div class="sheet sheet-tall" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <h2 id="addTitle">加入 APP</h2>
+            <button type="button" class="icon-btn" data-close="add" aria-label="關閉">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
           </div>
-          <div class="jump-toggle" id="jumpToggle" role="radiogroup" aria-label="動作"></div>
-          <div class="jump-action" id="jumpAction"></div>
-          <dl class="jump-steps">
-            <dt>Android 啟動方式</dt>
-            <dd id="jumpStrategy"></dd>
-          </dl>
-          <div class="jump-sim" id="jumpSim">
-            <div class="jump-sim-screen">
-              <span class="mono mono-md" id="jumpSimMono"></span>
-              <span id="jumpSimText"></span>
-            </div>
+          <div class="search">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            <input type="search" id="addSearch" placeholder="搜尋手機裡的 APP" aria-label="搜尋 APP" autocomplete="off">
           </div>
-          <p class="jump-note">網頁 DEMO 模擬跳轉；安裝 Android 正式版後會直接切換到手機上的該支付 APP</p>
-          <button type="button" class="btn btn-dark btn-block" id="jumpBack">回到條碼畫面</button>
+          <div class="sheet-body add-body" id="addList"></div>
+          <p class="hint add-note">模擬 OPPO 手機已安裝的 APP 清單，點一下就加入。全部為範例資料。</p>
         </div>
       </div>
 
-      <!-- 確認刪除／重設 -->
+      <!-- 加到桌面說明 -->
+      <div class="sheet-wrap" id="pinWrap" hidden>
+        <div class="sheet-backdrop" data-close="pin"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <h2 id="pinTitle">加到桌面</h2>
+            <button type="button" class="icon-btn" data-close="pin" aria-label="關閉">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <div class="sheet-body">
+            <ol class="steps">
+              <li>回到手機桌面，長按空白處</li>
+              <li>點下方「小工具」</li>
+              <li>找到「結帳快捷」，把 4×3 或 4×2 拖到桌面</li>
+            </ol>
+            <p class="hint">超過一頁的格子，直接在小工具裡上下滑動就能看到。</p>
+          </div>
+          <div class="sheet-foot sheet-foot-end">
+            <button type="button" class="btn-dark" data-close="pin">知道了</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 移除確認 -->
       <div class="sheet-wrap confirm-wrap" id="confirmWrap" hidden>
-        <div class="sheet-backdrop" id="confirmBackdrop"></div>
+        <div class="sheet-backdrop" data-close="confirm"></div>
         <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmText">
           <p id="confirmText"></p>
           <div class="confirm-btns">
-            <button type="button" class="btn btn-outline" id="confirmNo">取消</button>
-            <button type="button" class="btn btn-danger" id="confirmYes">刪除</button>
+            <button type="button" class="btn-soft" data-close="confirm">取消</button>
+            <button type="button" class="btn-danger" id="confirmYes">移除</button>
           </div>
         </div>
       </div>
 
-      <div class="toast" id="toast" hidden role="status"></div>
+      <div class="toast" id="toast" hidden></div>
 
       <div class="navbar" aria-hidden="true">
-        <span class="nav-back"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>
-        <span class="nav-home"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="7"/></svg></span>
-        <span class="nav-recents"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></svg></span>
+        <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>
+        <span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7"/></svg></span>
+        <span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></svg></span>
       </div>
     </div>
 
     <aside class="side" aria-label="操作說明">
       <h2>這個 DEMO 可以試的操作</h2>
       <ol>
-        <li>在小工具下方點任何一個 APP 磚，上方的條碼會立刻換成那個 APP 的條碼</li>
-        <li>磚下方的「快速跳轉支付 ↗」按鈕會模擬跳到該支付 APP，和換條碼的磚分開</li>
-        <li>點上方的條碼進入全螢幕掃碼畫面，下方「掃完直接去支付」可以掃完直接跳去付款</li>
-        <li>到「管理 APP」的「支付與外部 APP」可以釘選、排序、編輯支付 APP，或按「＋ 加入其他 APP」</li>
-        <li>上方可切換 4×3（下面 8 格）和 4×2（下面 4 格，可左右翻頁）兩種大小</li>
+        <li>在桌面小工具裡用滑鼠滾輪或手指上下滑動，看第 13、14 格</li>
+        <li>點任何一格，會模擬開啟那個 APP 的結帳畫面</li>
+        <li>上方可切換 4×3（12 格）和 4×2（8 格），兩種都是上下滑動，沒有翻頁按鈕</li>
+        <li>到「結帳快捷設定」，每一列只有「測試」和進入設定的箭頭</li>
+        <li>按「排序」才會出現排序把手；點一列可改名稱、顏色和開啟方式</li>
+        <li>「＋ 加入 APP」可從模擬的已安裝清單點一下加入</li>
       </ol>
-      <p class="side-note">所有條碼都是虛構的範例資料。修改會存在這個瀏覽器裡，重新整理後仍會保留。</p>
+      <p class="side-note">所有 APP 都是示範用的範例資料。修改會存在這個瀏覽器，重新整理後仍會保留。</p>
     </aside>
   </main>
 </div>
-<script src="vendor/qrcode-generator.js"></script>
-<script src="barcodes.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
