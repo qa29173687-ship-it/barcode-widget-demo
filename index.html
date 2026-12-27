@@ -24,10 +24,10 @@
       </div>
     </div>
     <div class="tb-group" id="styleGroup">
-      <span class="tb-label">小工具版面</span>
+      <span class="tb-label">小工具大小</span>
       <div class="seg" role="radiogroup" aria-label="小工具版面">
-        <button type="button" role="radio" data-style="A" id="style-A"><span class="lbl-d">版面 A：APP 快捷磚 4×2（推薦）</span><span class="lbl-m">A：APP 快捷磚 4×2（推薦）</span></button>
-        <button type="button" role="radio" data-style="B" id="style-B"><span class="lbl-d">版面 B：載具常駐＋常用 APP 磚 4×3</span><span class="lbl-m">B：載具常駐＋APP 磚 4×3</span></button>
+        <button type="button" role="radio" data-style="L" id="style-L"><span class="lbl-d">4×3：上面條碼＋下面 8 格 APP（推薦）</span><span class="lbl-m">4×3 上面條碼＋8 格（推薦）</span></button>
+        <button type="button" role="radio" data-style="S" id="style-S"><span class="lbl-d">4×2：上面條碼＋下面 4 格可翻頁</span><span class="lbl-m">4×2 上面條碼＋4 格</span></button>
       </div>
     </div>
   </header>
@@ -50,44 +50,33 @@
           <div class="clock-date" id="clockDate">12月26日 星期六</div>
         </div>
 
-        <!-- 版面 A：APP 快捷磚 4×2 -->
-        <div class="widget wa" id="widgetA">
-          <div class="wa-head">
-            <span class="wa-title">條碼</span>
-            <span class="wa-sample">範例資料</span>
-            <span class="wa-spacer"></span>
-            <button type="button" class="w-manage" id="wManageA" aria-label="開啟條碼管理">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
-              <span>管理</span>
-            </button>
-          </div>
-          <div class="tile-grid" id="tileGrid" aria-label="APP 條碼磚"></div>
-          <div class="wa-pager" id="waPager" hidden>
-            <button type="button" class="pg-btn" id="pgPrev" aria-label="上一頁磚">‹</button>
-            <span class="pg-dots" id="pgDots"></span>
-            <button type="button" class="pg-btn" id="pgNext" aria-label="下一頁磚">›</button>
-          </div>
-        </div>
-
-        <!-- 版面 B：載具常駐＋常用 APP 磚 4×3 -->
-        <div class="widget wb" id="widgetB" hidden>
-          <div class="wb-top">
-            <div class="wb-head">
-              <span class="mono mono-sm" id="wbCarrierMono"></span>
-              <span class="wb-name" id="wbCarrierName"></span>
+        <!-- 小工具：下方選 APP、上方直接切條碼 -->
+        <div class="widget pick" id="widget" data-size="L">
+          <div class="pk-top">
+            <div class="pk-head">
+              <span class="mono mono-sm" id="topMono"></span>
+              <span class="pk-name" id="topName"></span>
               <span class="wa-sample">範例資料</span>
               <span class="wa-spacer"></span>
-              <button type="button" class="w-manage" id="wManageB" aria-label="開啟條碼管理">
+              <button type="button" class="w-manage" id="wManage" aria-label="開啟條碼管理">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
                 <span>管理</span>
               </button>
             </div>
-            <button type="button" class="wb-code" id="wbCode" aria-label="點一下放大發票載具">
-              <span class="wb-svg" id="wbSvg"></span>
-              <span class="wb-text" id="wbText"></span>
+            <button type="button" class="pk-code" id="topCode" aria-label="點一下放大目前條碼並調亮">
+              <span class="pk-svg" id="topSvg"></span>
+              <span class="pk-text" id="topText"></span>
+              <span class="pk-hint">點條碼放大並調亮</span>
             </button>
           </div>
-          <div class="wb-tiles" id="wbTiles" aria-label="常用 APP 條碼磚"></div>
+          <div class="pk-bottom">
+            <div class="pk-tiles" id="tileGrid" role="listbox" aria-label="選擇 APP 條碼"></div>
+            <div class="wa-pager" id="waPager" hidden>
+              <button type="button" class="pg-btn" id="pgPrev" aria-label="上一頁 APP">‹</button>
+              <span class="pg-dots" id="pgDots"></span>
+              <button type="button" class="pg-btn" id="pgNext" aria-label="下一頁 APP">›</button>
+            </div>
+          </div>
         </div>
 
         <div class="apps" aria-hidden="true">
@@ -121,7 +110,7 @@
           <input type="search" id="mSearch" placeholder="搜尋名稱或條碼內容" aria-label="搜尋條碼" autocomplete="off">
         </div>
         <div class="m-filters" id="mFilters" role="tablist" aria-label="分類篩選"></div>
-        <p class="m-note" id="mNote">清單順序就是桌面磚的排列順序，前 8 個顯示在第 1 頁。發票載具那一張會用在版面 B 上方和掃描畫面的「切到發票載具」。</p>
+        <p class="m-note" id="mNote">清單順序就是桌面下方 APP 磚的排列順序，4×3 前 8 個、4×2 前 4 個顯示在第 1 頁。發票載具那一張會用在掃描畫面的「切到發票載具」。</p>
         <ul class="m-list" id="mList"></ul>
         <div class="m-empty" id="mEmpty" hidden>沒有符合的條碼</div>
         <div class="m-foot">
@@ -258,10 +247,10 @@
     <aside class="side" aria-label="操作說明">
       <h2>這個 DEMO 可以試的操作</h2>
       <ol>
-        <li>版面 A：桌面上 8 個 APP 條碼磚一眼看清楚，點任何一磚直接打開那個 APP 的全螢幕條碼</li>
-        <li>掃描畫面下方有「快速切換」，例如刷完 7-11 會員，按一下「切到發票載具」就能換</li>
-        <li>超過 8 張時，磚區可以左右滑動或用下方圓點翻到下一頁</li>
-        <li>上方可切換版面 B：發票載具常駐在桌面，下面一排常用 APP 磚</li>
+        <li>在小工具下方點任何一個 APP 磚，上方的條碼會立刻換成那個 APP 的條碼，不會跳出其他畫面</li>
+        <li>目前選到的磚會有外框和勾勾，一眼看出上方是哪個 APP</li>
+        <li>點上方的條碼，進入全螢幕高對比掃描模式；下方「快速切換」也能換條碼</li>
+        <li>上方可切換 4×3（下面 8 格）和 4×2（下面 4 格，可左右翻頁）兩種大小</li>
         <li>到「條碼管理 App」新增條碼時可選代表色、短名稱，並調整磚的順序</li>
       </ol>
       <p class="side-note">所有條碼都是虛構的範例資料。修改會存在這個瀏覽器裡，重新整理後仍會保留。</p>

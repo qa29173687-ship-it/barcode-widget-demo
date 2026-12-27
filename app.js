@@ -1,11 +1,10 @@
 /* 條碼小工具 DEMO：APP 快捷磚邏輯 */
 (function () {
   "use strict";
-  var KEY = "barcode-widget-demo-v2";
+  var KEY = "barcode-widget-demo-v3";
   var CATS = ["載具", "超商", "量販", "其他"];
   var FMT_LABEL = { code39: "Code 39", code128: "Code 128", ean13: "EAN-13", qr: "QR Code" };
-  var PAGE = 8;
-
+  
   var COLORS = [
     { id: "slate", name: "灰藍", bg: "#334155", fg: "#ffffff" },
     { id: "orange", name: "橘", bg: "#e8590c", fg: "#ffffff" },
@@ -48,7 +47,7 @@
   var pickedColor = "slate";
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
-  function defaults() { return { items: clone(SAMPLE), carrierId: "s1", style: "A" }; }
+  function defaults() { return { items: clone(SAMPLE), carrierId: "s1", selectedId: "s1", size: "L" }; }
   function findIn(arr, id) { for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i]; return null; }
   function normalizeItem(it, i) {
     if (!it.short) it.short = String(it.name || "").replace(/（範例）$/, "").slice(0, 6) || "條碼";
@@ -68,7 +67,8 @@
             var c = s.items.filter(function (it) { return it.cat === "載具"; })[0];
             s.carrierId = (c || s.items[0]).id;
           }
-          if (s.style !== "B") s.style = "A";
+          if (s.size !== "S") s.size = "L";
+          if (!findIn(s.items, s.selectedId)) s.selectedId = s.carrierId;
           return s;
         }
       }
@@ -91,10 +91,15 @@
     var len = m.length >= 4 ? " len4" : m.length === 3 ? " len3" : "";
     return '<span class="mono mono-' + size + len + '" style="--c:' + c.bg + ';--cf:' + c.fg + '">' + esc(m) + "</span>";
   }
-  function tileHtml(it, extra) {
-    return '<button type="button" class="tile' + (extra || "") + '" data-open="' + esc(it.id) + '" aria-label="打開 ' + esc(it.name) + ' 條碼">' +
-      monoHtml(it, "tile") + '<span class="tile-name">' + esc(it.short) + "</span></button>";
+  var CHECK = '<span class="tile-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+  function tileHtml(it) {
+    var on = it.id === state.selectedId;
+    var c = colorOf(it.color);
+    return '<button type="button" class="tile' + (on ? " is-on" : "") + '" role="option" data-pick="' + esc(it.id) + '" aria-selected="' + on + '" aria-label="顯示 ' + esc(it.name) + ' 條碼" style="--c:' + c.bg + '">' +
+      (on ? CHECK : "") + monoHtml(it, "tile") + '<span class="tile-name">' + esc(it.short) + "</span></button>";
   }
+  function selected() { return findIn(state.items, state.selectedId) || carrier(); }
+  function perPage() { return state.size === "S" ? 4 : 8; }
 
   // ---------- 時鐘 ----------
   function tick() {
@@ -120,31 +125,42 @@
   }
   $("tab-home").addEventListener("click", function () { setView("home"); });
   $("tab-manage").addEventListener("click", function () { setView("manage"); });
-  $("wManageA").addEventListener("click", function () { setView("manage"); });
-  $("wManageB").addEventListener("click", function () { setView("manage"); });
+  $("wManage").addEventListener("click", function () { setView("manage"); });
   $("mBack").addEventListener("click", function () { setView("home"); });
 
-  function setStyle(s) {
-    state.style = s === "B" ? "B" : "A";
+  function setSize(z) {
+    state.size = z === "S" ? "S" : "L";
     save();
-    $("widgetA").hidden = state.style !== "A";
-    $("widgetB").hidden = state.style !== "B";
-    $("style-A").setAttribute("aria-checked", state.style === "A");
-    $("style-B").setAttribute("aria-checked", state.style === "B");
-    renderWidgets();
+    $("widget").setAttribute("data-size", state.size);
+    $("style-L").setAttribute("aria-checked", state.size === "L");
+    $("style-S").setAttribute("aria-checked", state.size === "S");
+    page = Math.floor(Math.max(0, idxOf(selected().id)) / perPage());
+    renderWidget();
   }
-  $("style-A").addEventListener("click", function () { setStyle("A"); });
-  $("style-B").addEventListener("click", function () { setStyle("B"); });
+  $("style-L").addEventListener("click", function () { setSize("L"); });
+  $("style-S").addEventListener("click", function () { setSize("S"); });
 
-  // ---------- 版面 A ----------
-  function pageCount() { return Math.max(1, Math.ceil(state.items.length / PAGE)); }
-  function renderA() {
+  // ---------- 上方條碼 ----------
+  function renderTop() {
+    var it = selected();
+    $("topMono").outerHTML = monoHtml(it, "sm").replace('class="mono', 'id="topMono" class="mono');
+    $("topName").textContent = it.short;
+    renderInto($("topSvg"), it);
+    $("topText").textContent = it.value;
+    $("topCode").setAttribute("data-fmt", it.fmt);
+  }
+  $("topCode").addEventListener("click", function () { openScan(selected().id); });
+
+  // ---------- 下方 APP 磚 ----------
+  function pageCount() { return Math.max(1, Math.ceil(state.items.length / perPage())); }
+  function renderTiles() {
+    var n = perPage();
     var pages = pageCount();
     if (page >= pages) page = pages - 1;
     if (page < 0) page = 0;
-    var slice = state.items.slice(page * PAGE, page * PAGE + PAGE);
-    var html = slice.map(function (it) { return tileHtml(it); }).join("");
-    if (pages > 1) for (var k = slice.length; k < PAGE; k++) html += '<span class="tile tile-empty" aria-hidden="true"></span>';
+    var slice = state.items.slice(page * n, page * n + n);
+    var html = slice.map(tileHtml).join("");
+    for (var k = slice.length; k < n; k++) html += '<span class="tile tile-empty" aria-hidden="true"></span>';
     $("tileGrid").innerHTML = html;
     $("waPager").hidden = pages <= 1;
     $("pgPrev").disabled = page === 0;
@@ -153,18 +169,31 @@
     for (var p = 0; p < pages; p++) dots += '<span class="pg-dot' + (p === page ? " on" : "") + '"></span>';
     $("pgDots").innerHTML = dots;
   }
-  function goPage(d) { page += d; renderA(); }
+  function goPage(d) { page += d; renderTiles(); }
   $("pgPrev").addEventListener("click", function () { goPage(-1); });
   $("pgNext").addEventListener("click", function () { goPage(1); });
 
+  function pick(id) {
+    if (!findIn(state.items, id)) return;
+    state.selectedId = id;
+    save();
+    renderWidget();
+  }
+  $("tileGrid").addEventListener("click", function (e) {
+    var t = e.target.closest("[data-pick]");
+    if (!t) return;
+    if ($("widget").dataset.swiped) return;
+    pick(t.getAttribute("data-pick"));
+  });
+
   // 磚區左右滑動翻頁
   (function () {
-    var el = $("widgetA"), sx = 0, sy = 0, active = false;
-    el.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; active = true; });
+    var el = $("widget"), sx = 0, sy = 0, active = false, fromTiles = false;
+    el.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; active = true; fromTiles = !!e.target.closest(".pk-bottom"); });
     el.addEventListener("pointerup", function (e) {
       if (!active) return; active = false;
       var dx = e.clientX - sx, dy = e.clientY - sy;
-      if (pageCount() > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (fromTiles && pageCount() > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         el.dataset.swiped = "1";
         setTimeout(function () { delete el.dataset.swiped; }, 300);
         if (dx < 0 && page < pageCount() - 1) goPage(1);
@@ -174,38 +203,7 @@
     el.addEventListener("pointercancel", function () { active = false; });
   })();
 
-  // ---------- 版面 B ----------
-  function renderB() {
-    var c = carrier();
-    $("wbCarrierMono").outerHTML = monoHtml(c, "sm").replace('class="mono', 'id="wbCarrierMono" class="mono');
-    $("wbCarrierName").textContent = c.short;
-    renderInto($("wbSvg"), c);
-    $("wbText").textContent = c.value;
-    $("wbCode").setAttribute("data-open", c.id);
-    var others = state.items.filter(function (it) { return it.id !== c.id; });
-    var max = 5;
-    var html;
-    if (others.length > max) {
-      html = others.slice(0, max - 1).map(function (it) { return tileHtml(it); }).join("");
-      html += '<button type="button" class="tile wb-more" id="wbMore" aria-label="看全部條碼磚">全部<br>' + state.items.length + " 張</button>";
-    } else {
-      html = others.slice(0, max).map(function (it) { return tileHtml(it); }).join("");
-    }
-    $("wbTiles").innerHTML = html;
-  }
-  $("wbTiles").addEventListener("click", function (e) {
-    if (e.target.closest("#wbMore")) setStyle("A");
-  });
-
-  function renderWidgets() { renderA(); renderB(); }
-
-  // 點磚 → 全螢幕
-  document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-open]");
-    if (!t) return;
-    if ($("widgetA").dataset.swiped) return;
-    openScan(t.getAttribute("data-open"));
-  });
+  function renderWidget() { renderTop(); renderTiles(); }
 
   // ---------- 掃描模式 ----------
   function renderScan() {
@@ -235,12 +233,18 @@
     $("scanQuick").hidden = !html;
   }
   function openScan(id) { scanId = id; renderScan(); $("scan").hidden = false; }
-  function closeScan() { $("scan").hidden = true; }
+  function closeScan() {
+    if (!$("scan").hidden && scanId && findIn(state.items, scanId)) { state.selectedId = scanId; save(); renderWidget(); }
+    $("scan").hidden = true;
+  }
   $("scanQuickRow").addEventListener("click", function (e) {
     var b = e.target.closest("[data-switch]");
     if (!b) return;
     scanId = b.getAttribute("data-switch");
+    state.selectedId = scanId;
+    save();
     renderScan();
+    renderWidget();
   });
   $("scanClose").addEventListener("click", closeScan);
   document.addEventListener("keydown", function (e) {
@@ -278,14 +282,14 @@
       var i = idxOf(it.id);
       var isCar = it.id === car.id;
       var r = Barcodes.svg(it.fmt, it.value);
-      var pg = Math.floor(i / PAGE) + 1;
+      var pg = Math.floor(i / perPage()) + 1;
       return '<li class="item" data-id="' + esc(it.id) + '">' +
         '<div class="item-top">' +
           '<span class="item-pos">' + (i + 1) + "</span>" +
           monoHtml(it, "list") +
           '<div class="item-info">' +
             '<div class="item-name"><span class="nm">' + esc(it.name) + "</span>" + (isCar ? '<span class="default-mark">發票載具</span>' : "") + "</div>" +
-            '<div class="item-meta"><span>磚：' + esc(it.short) + "</span><span>·</span><span>" + esc(it.cat) + "</span><span>·</span><span>" + FMT_LABEL[it.fmt] + '</span><span>·</span><span class="item-val">' + esc(it.value) + "</span>" + (n > PAGE ? '<span class="page-mark">第 ' + pg + " 頁</span>" : "") + "</div>" +
+            '<div class="item-meta"><span>磚：' + esc(it.short) + "</span><span>·</span><span>" + esc(it.cat) + "</span><span>·</span><span>" + FMT_LABEL[it.fmt] + '</span><span>·</span><span class="item-val">' + esc(it.value) + "</span>" + (n > perPage() ? '<span class="page-mark">第 ' + pg + " 頁</span>" : "") + "</div>" +
           "</div>" +
           '<div class="item-prev">' + (r.ok ? r.svg : "") + "</div>" +
         "</div>" +
@@ -320,17 +324,18 @@
           var c = state.items.filter(function (it) { return it.cat === "載具"; })[0];
           state.carrierId = (c || state.items[0]).id;
         }
-        save(); renderList(); renderWidgets(); toast("已刪除");
+        if (state.selectedId === id) state.selectedId = state.carrierId;
+        save(); renderList(); renderWidget(); toast("已刪除");
       });
       return;
     }
-    save(); renderList(); renderWidgets();
+    save(); renderList(); renderWidget();
   });
 
   $("mReset").addEventListener("click", function () {
     ask("要把所有條碼重設成原本的範例資料嗎？", "重設", function () {
       state = defaults(); save(); filter = "全部"; query = ""; $("mSearch").value = ""; page = 0;
-      renderFilters(); renderList(); setStyle(state.style); toast("已重設為範例資料");
+      renderFilters(); renderList(); setSize(state.size); toast("已重設為範例資料");
     });
   });
 
@@ -447,11 +452,11 @@
     } else {
       var id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       state.items.push({ id: id, name: name, short: short, mono: mono, color: pickedColor, cat: $("fCat").value, fmt: fmt, value: norm });
-      page = Math.floor((state.items.length - 1) / PAGE);
+      page = Math.floor((state.items.length - 1) / perPage());
       filter = "全部"; query = ""; $("mSearch").value = ""; renderFilters();
       toast("已新增「" + short + "」，桌面磚已更新");
     }
-    save(); closeSheet(); renderList(); renderWidgets();
+    save(); closeSheet(); renderList(); renderWidget();
   });
 
   var toastTimer = null;
@@ -462,7 +467,7 @@
 
   // ---------- 啟動 ----------
   renderFilters();
-  setStyle(state.style);
+  setSize(state.size);
   setView("home");
   renderList();
   window.__demo = { getState: function () { return clone(state); }, key: KEY };
