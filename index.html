@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <title>結帳快捷 DEMO</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Crect x='7' y='7' width='8' height='8' rx='2.5' fill='%23fff'/%3E%3Crect x='17' y='7' width='8' height='8' rx='2.5' fill='%23fff' opacity='.6'/%3E%3Crect x='7' y='17' width='8' height='8' rx='2.5' fill='%23fff' opacity='.6'/%3E%3Crect x='17' y='17' width='8' height='8' rx='2.5' fill='%23fff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <div class="page">
@@ -19,9 +19,13 @@
       <button type="button" role="tab" id="viewHome" data-view="home" aria-selected="true"><span class="lbl-d">桌面小工具預覽</span><span class="lbl-m">桌面小工具</span></button>
       <button type="button" role="tab" id="viewSettings" data-view="settings" aria-selected="false"><span class="lbl-d">結帳快捷設定</span><span class="lbl-m">設定</span></button>
     </div>
-    <div class="seg seg-size" id="sizeGroup" role="radiogroup" aria-label="小工具大小">
-      <button type="button" role="radio" id="sizeL" data-size="L" aria-checked="true"><span class="lbl-d">4×3 大號推薦（12 格・上下滑動）</span><span class="lbl-m">4×3 大號（12 格）</span></button>
-      <button type="button" role="radio" id="sizeS" data-size="S" aria-checked="false"><span class="lbl-d">4×2（8 格・上下滑動）</span><span class="lbl-m">4×2（8 格）</span></button>
+    <div class="size-wrap" id="sizeGroup">
+      <div class="seg seg-size" role="radiogroup" aria-label="小工具大小">
+        <button type="button" role="radio" id="sizeS" data-size="S" aria-checked="false"><span class="lbl-d">小 · 4×2</span><span class="lbl-m">小 4×2</span></button>
+        <button type="button" role="radio" id="sizeM" data-size="M" aria-checked="true"><span class="lbl-d">中 · 4×3 推薦</span><span class="lbl-m">中 4×3</span></button>
+        <button type="button" role="radio" id="sizeL" data-size="L" aria-checked="false"><span class="lbl-d">大 · 4×4</span><span class="lbl-m">大 4×4</span></button>
+      </div>
+      <p class="resize-note">Android／OPPO 上也可長按小工具邊框，自由拉大拉小</p>
     </div>
   </header>
 
@@ -69,18 +73,22 @@
         <div class="set-head">
           <div class="set-title">
             <h1>結帳快捷</h1>
-            <p id="setSub">桌面點一下，直接開啟結帳畫面</p>
+            <button type="button" class="bang" id="helpBtn" aria-label="使用說明">!</button>
           </div>
           <div class="set-actions">
             <button type="button" class="pill" id="btnPin">加到桌面</button>
             <button type="button" class="pill" id="btnSort" aria-pressed="false">排序</button>
           </div>
         </div>
+        <div class="mru-card">
+          <span class="mru-label">用過自動排前面</span>
+          <button type="button" class="bang bang-sm" id="helpBtnMru" aria-label="使用說明">!</button>
+          <button type="button" class="switch" id="mruToggle" role="switch" aria-checked="true" aria-label="用過自動排前面"><span></span></button>
+        </div>
         <div class="filter" role="tablist" aria-label="篩選">
           <button type="button" role="tab" id="filterAll" data-filter="all" aria-selected="true">全部 (<span id="countAll">14</span>)</button>
           <button type="button" role="tab" id="filterInstalled" data-filter="installed" aria-selected="false">只看已安裝 (<span id="countInstalled">11</span>)</button>
         </div>
-        <p class="sort-hint" id="sortHint" hidden>拖曳左側把手，或用上下箭頭調整順序，桌面小工具會同步更新。</p>
         <ul class="rows" id="rows"></ul>
         <div class="set-foot">
           <button type="button" class="btn-primary" id="btnAdd">＋ 加入 APP</button>
@@ -106,6 +114,7 @@
           <div class="sheet-grip" aria-hidden="true"></div>
           <div class="sheet-head">
             <h2 id="editTitle">設定這張快捷</h2>
+            <button type="button" class="bang" id="helpBtnEdit" aria-label="使用說明">!</button>
             <button type="button" class="icon-btn" data-close="edit" aria-label="關閉">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
@@ -144,7 +153,6 @@
                   <span class="field-label">自訂連結（可不填）</span>
                   <input type="text" id="editLink" placeholder="例如：付款碼頁面的連結" autocomplete="off" spellcheck="false">
                 </label>
-                <p class="hint">一般使用不需要設定這裡。正式版會列出這個 APP 裡可以直達的頁面，點一下就能選。</p>
               </div>
             </div>
           </div>
@@ -171,7 +179,6 @@
             <input type="search" id="addSearch" placeholder="搜尋手機裡的 APP" aria-label="搜尋 APP" autocomplete="off">
           </div>
           <div class="sheet-body add-body" id="addList"></div>
-          <p class="hint add-note">模擬 OPPO 手機已安裝的 APP 清單，點一下就加入。全部為範例資料。</p>
         </div>
       </div>
 
@@ -187,12 +194,11 @@
             </button>
           </div>
           <div class="sheet-body">
-            <ol class="steps">
-              <li>回到手機桌面，長按空白處</li>
-              <li>點下方「小工具」</li>
-              <li>找到「結帳快捷」，把 4×3 或 4×2 拖到桌面</li>
-            </ol>
-            <p class="hint">超過一頁的格子，直接在小工具裡上下滑動就能看到。</p>
+            <div class="seg seg-block seg-size-sheet" role="radiogroup" aria-label="小工具大小">
+              <button type="button" role="radio" data-size="S">小 · 4×2</button>
+              <button type="button" role="radio" data-size="M">中 · 4×3</button>
+              <button type="button" role="radio" data-size="L">大 · 4×4</button>
+            </div>
           </div>
           <div class="sheet-foot sheet-foot-end">
             <button type="button" class="btn-dark" data-close="pin">知道了</button>
@@ -200,6 +206,38 @@
         </div>
       </div>
 
+
+      <!-- 使用說明 -->
+      <div class="sheet-wrap" id="helpWrap" hidden>
+        <div class="sheet-backdrop" data-close="help"></div>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <div class="sheet-head">
+            <h2 id="helpTitle">使用說明</h2>
+            <button type="button" class="icon-btn" data-close="help" aria-label="關閉">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <div class="sheet-body help-body">
+            <section>
+              <h3>加到 OPPO 桌面</h3>
+              <p>回到桌面長按空白處，點「小工具」，找到「結帳快捷」。可選小 4×2、中 4×3、大 4×4。放上去之後，也能長按邊框自由拉大拉小。</p>
+            </section>
+            <section>
+              <h3>用過自動排前面</h3>
+              <p>開啟時，點小工具上的格子或設定裡的「測試」，那個快捷會立刻排到第 1 格。關閉時順序固定，可用「排序」自己調整。開啟自動排序時若按「排序」，會改成手動排序。</p>
+            </section>
+            <section>
+              <h3>直接開首頁與直達結帳頁</h3>
+              <p>「直接開首頁」只打開那個 APP，最穩。「直達結帳頁」會盡量直接進入付款碼或掃碼畫面。</p>
+            </section>
+            <section>
+              <h3>網頁 DEMO</h3>
+              <p>這裡是網頁模擬，不會真的打開手機上的 APP。所有名稱都是範例資料。</p>
+            </section>
+          </div>
+        </div>
+      </div>
       <!-- 移除確認 -->
       <div class="sheet-wrap confirm-wrap" id="confirmWrap" hidden>
         <div class="sheet-backdrop" data-close="confirm"></div>
@@ -224,9 +262,9 @@
     <aside class="side" aria-label="操作說明">
       <h2>這個 DEMO 可以試的操作</h2>
       <ol>
-        <li>在桌面小工具裡用滑鼠滾輪或手指上下滑動，看第 13、14 格</li>
-        <li>點任何一格，會模擬開啟那個 APP 的結帳畫面</li>
-        <li>上方可切換 4×3（12 格）和 4×2（8 格），兩種都是上下滑動，沒有翻頁按鈕</li>
+        <li>在桌面小工具裡用滑鼠滾輪或手指上下滑動</li>
+        <li>點任何一格，會模擬開啟那個 APP；若「用過自動排前面」開啟，它會排到第 1 格</li>
+        <li>上方可切換小 4×2、中 4×3、大 4×4，三種都是上下滑動</li>
         <li>到「結帳快捷設定」，每一列只有「測試」和進入設定的箭頭</li>
         <li>按「排序」才會出現排序把手；點一列可改名稱、顏色和開啟方式</li>
         <li>「＋ 加入 APP」可從模擬的已安裝清單點一下加入</li>
@@ -235,6 +273,6 @@
     </aside>
   </main>
 </div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

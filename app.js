@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var KEY = "checkout-widget-demo-v5";
+  var KEY = "checkout-widget-demo-v6";
   var COLORS = [
     { id: "green", bg: "#0E9F6E" },
     { id: "red", bg: "#D64545" },
@@ -31,7 +31,11 @@
     { id: "sbux", name: "星巴克", short: "星巴克", mono: "星", color: "forest", installed: true, mode: "home", target: "pay", link: "" },
     { id: "cpc", name: "中油 Pay", short: "中油", mono: "中油", color: "blue", installed: false, mode: "checkout", target: "pay", link: "" },
     { id: "watson", name: "屈臣氏", short: "屈臣氏", mono: "屈臣氏", color: "teal", installed: false, mode: "home", target: "pay", link: "" },
-    { id: "pi", name: "Pi 拍錢包", short: "Pi", mono: "Pi", color: "amber", installed: false, mode: "checkout", target: "pay", link: "" }
+    { id: "pi", name: "Pi 拍錢包", short: "Pi", mono: "Pi", color: "amber", installed: false, mode: "checkout", target: "pay", link: "" },
+    { id: "open", name: "OPEN 錢包", short: "OPEN", mono: "OP", color: "navy", installed: true, mode: "checkout", target: "pay", link: "" },
+    { id: "icash", name: "icash Pay", short: "icash", mono: "ic", color: "orange", installed: true, mode: "checkout", target: "pay", link: "" },
+    { id: "ipass", name: "iPASS MONEY", short: "iPASS", mono: "iP", color: "amber", installed: false, mode: "checkout", target: "pay", link: "" },
+    { id: "momo", name: "momo 購物", short: "momo", mono: "mo", color: "pink", installed: true, mode: "home", target: "pay", link: "" }
   ];
 
   var CATALOG = [
@@ -81,7 +85,7 @@
   }
 
   function defaults() {
-    return { items: clone(DEFAULTS), size: "L", view: "home" };
+    return { items: clone(DEFAULTS), size: "M", view: "home", autoFront: true };
   }
   function load() {
     try {
@@ -91,7 +95,8 @@
       if (!data || !Array.isArray(data.items)) return defaults();
       data.items = data.items.filter(function (it) { return it && it.id && it.name; });
       if (!data.items.length) data.items = clone(DEFAULTS);
-      data.size = data.size === "S" ? "S" : "L";
+      data.size = data.size === "S" || data.size === "L" ? data.size : "M";
+      data.autoFront = data.autoFront !== false;
       data.view = data.view === "settings" ? "settings" : "home";
       return data;
     } catch (e) {
@@ -141,12 +146,16 @@
   }
 
   function setSize(size) {
-    state.size = size === "S" ? "S" : "L";
+    state.size = size === "S" || size === "L" ? size : "M";
     $("widget").setAttribute("data-size", state.size);
-    $("sizeL").setAttribute("aria-checked", state.size === "L");
-    $("sizeS").setAttribute("aria-checked", state.size === "S");
+    ["sizeS", "sizeM", "sizeL"].forEach(function (id) {
+      $(id).setAttribute("aria-checked", $(id).getAttribute("data-size") === state.size);
+    });
+    document.querySelectorAll("#pinWrap [data-size]").forEach(function (b) {
+      b.setAttribute("aria-checked", b.getAttribute("data-size") === state.size);
+    });
     save();
-    updateFade();
+    requestAnimationFrame(updateFade);
   }
 
   function renderWidget() {
@@ -181,7 +190,7 @@
     $("filterInstalled").setAttribute("aria-selected", filter === "installed");
     $("btnSort").setAttribute("aria-pressed", sorting);
     $("btnSort").textContent = sorting ? "完成" : "排序";
-    $("sortHint").hidden = !sorting;
+    $("mruToggle").setAttribute("aria-checked", state.autoFront ? "true" : "false");
 
     var list = visibleItems();
     if (!list.length) {
@@ -225,12 +234,26 @@
     renderWidget();
   }
 
+  function promote(id) {
+    if (!state.autoFront) return false;
+    var i = indexOf(id);
+    if (i <= 0) return i === 0;
+    var item = state.items.splice(i, 1)[0];
+    state.items.unshift(item);
+    save();
+    renderWidget();
+    renderSettings();
+    return true;
+  }
+
   function openLaunch(id) {
     var it = findItem(id);
     if (!it) return;
+    var moved = promote(id);
+    it = findItem(id);
     $("launchBadge").outerHTML = badge(it, "lg").replace('class="badge', 'id="launchBadge" class="badge');
-    $("launchTitle").textContent = "正在開啟 " + it.name + "…";
-    $("launchSub").textContent = launchDetail(it) + " · 網頁 DEMO 模擬";
+    $("launchTitle").textContent = "正在開啟 " + it.short + "…" + (moved ? "（已自動排到第 1 格）" : "");
+    $("launchSub").textContent = launchDetail(it);
     $("launch").hidden = false;
     clearTimeout(launchTimer);
     launchTimer = setTimeout(function () { $("launch").hidden = true; }, 2600);
@@ -337,12 +360,19 @@
     $("addWrap").hidden = true;
     $("pinWrap").hidden = true;
     $("confirmWrap").hidden = true;
+    $("helpWrap").hidden = true;
   }
 
   $("viewHome").addEventListener("click", function () { setView("home"); });
   $("viewSettings").addEventListener("click", function () { setView("settings"); });
   $("sizeL").addEventListener("click", function () { setSize("L"); });
+  $("sizeM").addEventListener("click", function () { setSize("M"); });
   $("sizeS").addEventListener("click", function () { setSize("S"); });
+  $("pinWrap").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-size]");
+    if (!b) return;
+    setSize(b.getAttribute("data-size"));
+  });
 
   $("tileGrid").addEventListener("click", function (e) {
     var b = e.target.closest("[data-launch]");
@@ -354,7 +384,24 @@
 
   $("filterAll").addEventListener("click", function () { filter = "all"; renderSettings(); });
   $("filterInstalled").addEventListener("click", function () { filter = "installed"; renderSettings(); });
-  $("btnSort").addEventListener("click", function () { sorting = !sorting; renderSettings(); });
+  $("btnSort").addEventListener("click", function () {
+    sorting = !sorting;
+    if (sorting && state.autoFront) {
+      state.autoFront = false;
+      save();
+      toast("已改為手動排序");
+    }
+    renderSettings();
+  });
+  $("mruToggle").addEventListener("click", function () {
+    state.autoFront = !state.autoFront;
+    save();
+    renderSettings();
+  });
+  function openHelp() { $("helpWrap").hidden = false; }
+  $("helpBtn").addEventListener("click", openHelp);
+  $("helpBtnMru").addEventListener("click", openHelp);
+  $("helpBtnEdit").addEventListener("click", openHelp);
   $("btnPin").addEventListener("click", function () { $("pinWrap").hidden = false; });
   $("btnAdd").addEventListener("click", openAdd);
   $("addSearch").addEventListener("input", renderAdd);
@@ -433,6 +480,7 @@
     if (which === "edit") closeEdit();
     if (which === "add") $("addWrap").hidden = true;
     if (which === "pin") $("pinWrap").hidden = true;
+    if (which === "help") $("helpWrap").hidden = true;
     if (which === "confirm") { $("confirmWrap").hidden = true; pendingRemove = null; }
   });
   document.addEventListener("keydown", function (e) {
